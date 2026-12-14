@@ -24,7 +24,7 @@ Only the diagnosis step uses an LLM. Persistence ("abnormal for 2 min") avoids f
 - M2 Detector (threshold, rate of change, flatline, persistence; no false alarms on 24 h of normal data): DONE
 - M3 Water agent (RAG runbooks + LLM diagnosis; tests use a fake LLM): DONE
 - M4 All agents + router: DONE
-- M5 End-to-end tests: every catalogue scenario (103 in the spreadsheet) as a pass/fail test: NEXT
+- M5 End-to-end tests over the catalogue (one test per catalogue ID; 10 simulated and passing, 93 skipped with a reason): DONE for the framework, coverage still 10/103
 - M6 Real-data readiness: data source is swappable; thresholds marked "to tune"
 
 Test layers: (A) detector tests, plain code; (B) agent tests with a fake LLM; (C) a few end-to-end tests with the real LLM.
@@ -75,16 +75,31 @@ Design choice: WHERE is computed by plain code (exact, testable); the LLM explai
 
 Full chain now works on the simulator: sensors -> detector -> router -> agent -> Report, one correct report per scenario for 5 seeds each, none on a normal day.
 
+## What M5 built
+- `simulator/catalogue.py`: reads `data/factory_scenario_catalogue.xlsx` with the standard library only (no openpyxl). `load_catalogue()`, `summary_totals()`, `PREFIX_SYSTEM`, `SYSTEM_AGENT`, and `pending_reason()` (a keyword HEURISTIC guess of why a scenario is not simulated).
+- `tests/test_catalogue.py`: catalogue has 103 unique IDs and matches its own Summary sheet; every simulated scenario exists in the catalogue and agrees on name, system and agent; ONE TEST PER CATALOGUE ID (103): simulated ones run the full chain on 3 seeds (sensors -> detector -> router -> agent -> Report: one report, right system, right location, right runbook first, expected root-cause word), unsimulated ones are skipped with the reason (`pytest -rs` lists them).
+- `tests/expectations.py`: `EXPECTED` table (scenario -> first runbook, root-cause word). To add a scenario: one function in `simulator/scenarios.py` + one row here.
+- `scripts/catalogue_coverage.py`: `python -m scripts.catalogue_coverage` prints progress per system, the reasons for pending ones, and the critical scenarios still missing.
+- 5 new scenarios (now 10 simulated): WTR-03 low pressure (supply_side pattern), WTR-05 pipe leak (drop_between), TMP-02 oven too cold (a falling value), MCH-01 high vibration (sudden), PWR-02 overload (sustained). Each exercises a different locator pattern or runbook choice.
+- Detector additions: low limits for oven zones (Z1 160, Z2 165) and a rate rule for press vibration (2.0 per 30 s) so a sudden jump differs from a slow trend. SensorAgent search words are now direction-aware (rising / falling). Two runbooks reworded so word-match ties resolve correctly (oven_low_temperature, sudden_vibration). Water supply-side location text is now "pump / supply side (at or before P1)".
+- MON-02 ground-truth problem renamed to "Sensor value stuck / out of range" to match the catalogue exactly.
+- Whole suite: 197 passed, 93 skipped.
+
+## Coverage (10 of 103 simulated)
+Water 3/12, Electricity 2/13, Temperature 2/10, Machinery 2/12, Monitoring 1/8, all other systems 0 (Compressed Air, HVAC, Boiler & Steam, Gas & Fuel, Fire & Safety, Wastewater, Cross-System).
+Likely blockers for the other 93 (heuristic): 42 need more numeric sensors, 38 need on/off or status signals (pump running, breaker open, alarm active), 8 need non-sensor data (heartbeat, logs, registers), 5 need cross-system correlation. 12 of the 15 still-missing CRITICAL scenarios need status signals.
+
 ## Status and open items
-- M1 to M4 are committed on main.
+- M1 to M5 are committed on main.
+- DECISION NEEDED: three catalogue rows are all "stuck sensor" (WTR-12 flow meter fault, TMP-10 temperature sensor drift/fault, MON-02) and the catalogue assigns them to three different agents. The router currently sends EVERY frozen sensor to the monitoring agent (`routing_system()` in `agents/incident.py`). Decide whether WTR-12 / TMP-10 should go to their own system's agent instead.
+- Catalogue detection rules differ from ours; all are marked "calibrate". Examples: MON-02 says variance 0 for 30 min (ours alerts after 5 min); PWR-01 says kW > 130% of 15-min rolling average (ours is a fixed limit of 230 plus a rate rule); MCH-08 says vibration up 20% per week (ours uses a limit of 4.5). Align when engineers review.
 - Undecided: LLM provider and API key. Needed for a real run and for layer C tests (real LLM, a few scenarios). Write one class with `complete(prompt)`.
-- Only 5 of the 103 catalogue scenarios are simulated (WTR-01, PWR-01, TMP-01, MCH-08, MON-02), one per agent. Only the water agent has a real locator; the SensorAgent reports facts and lets the LLM reason.
-- Not built yet: utilities and safety agents (no sensors or scenarios for them in the simulator).
-- RAG returns the top 2 runbooks even if the 2nd is only loosely related. A relevance cutoff is a possible tuning step.
+- No Utilities or Safety agents yet (24 and 13 catalogue scenarios); the router has no entry for them, so those incidents would get a flagged "no agent" report.
+- The simulator only makes numeric sensor values. It cannot yet produce status/boolean signals, missing-data (heartbeat) signals or cross-system events.
+- RAG is plain word matching; ties are decided by file order, so runbook wording matters. Embeddings would be sturdier. It also returns the top 2 even if the 2nd is only loosely related.
 - Fake-LLM tests check the plumbing (right facts and runbook reach the prompt, no answer key leaks, output parsed), NOT real LLM quality.
-- `data/factory_scenario_catalogue.xlsx` exists. At M5, add a test that every simulated scenario ID exists in it.
 - Thresholds, runbooks, gaps and sizes are example values. The user planned to send the spreadsheet to maintenance, utilities, electrical and safety engineers for review.
 - `docs/project-overview.html` explains the project for newcomers; keep its roadmap statuses current.
 
 ## Next step
-Start M5: end-to-end tests over the scenario catalogue. First read `data/factory_scenario_catalogue.xlsx` (columns, the 103 IDs, which systems). Then: (1) a test that every simulated scenario ID exists in the catalogue; (2) a table-driven end-to-end test (scenario -> detect -> router -> report) so adding a scenario is one `scenarios.py` function plus one table row; (3) a coverage report of catalogue scenarios simulated vs not, per system; (4) add more scenarios, prioritising the ones that exercise different detector rules and agent patterns (low values, noise bursts, multi-sensor, utilities and safety). Decide whether utilities and safety get agents or are folded into existing ones.
+Grow coverage, biggest unlock first: (1) teach the simulator STATUS signals (on/off, open/closed, alarm active, mode) and MISSING-DATA / heartbeat signals, with detector rules for them (state change without command, no data for N minutes). That unlocks most of the 38 + 8 pending scenarios, including most critical ones (PWR-03, PWR-09, GAS-01, FIR-01 ...). (2) Add Utilities and Safety agents with runbooks and register them in `build_router`. (3) Add scenarios in batches, one catalogue system at a time, one row each in `tests/expectations.py`; watch the skip count fall (`pytest -q`). (4) Cross-system scenarios (XSY-*) last: they need the router to correlate incidents across systems. Resolve the stuck-sensor routing decision above first. Then M6 (real-data readiness) and picking the LLM provider.
