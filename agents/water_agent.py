@@ -3,23 +3,19 @@
     1. fetch    pressure + flow before the problem and now          (plain code)
     2. locate   read the pressure pattern along the pipe            (plain code)
     3. RAG      find matching runbooks                              (plain code)
-    4. LLM      explain where / why / what next                     (the only AI step)
+    4. LLM      explain where / why / what next                     (the only AI step, in base.py)
     5. report   needs engineer approval
 
 Locating is done in code because it is exact and testable. The LLM is given the
 facts and the runbooks and writes the explanation.
 """
-import json
 import statistics
 from dataclasses import dataclass
 from datetime import timedelta
 
 from agents import water_config as cfg
-from agents.data_source import DataSource
+from agents.base import Analysis, BaseAgent
 from agents.incident import Incident
-from agents.llm import LLM
-from agents.rag import RunbookStore
-from agents.report import Report
 
 
 @dataclass(frozen=True)
@@ -47,36 +43,18 @@ def locate(deltas: dict[str, float], labels: list[str]) -> tuple[str, str]:
     return ("blockage" if built_up else "drop_between"), segment
 
 
-class WaterAgent:
-    def __init__(self, llm: LLM, source: DataSource, runbooks: RunbookStore):
-        self.llm, self.source, self.runbooks = llm, source, runbooks
+class WaterAgent(BaseAgent):
+    system = "water"
+    role = "water-systems expert"
 
-    # ---------- main entry ----------
-    def investigate(self, incident: Incident) -> Report:
-        if incident.system != "water":
-            raise ValueError(f"WaterAgent got a {incident.system!r} incident")
+    def analyze(self, incident: Incident) -> Analysis:
         line_name, line = self._find_line(incident)
         loc = self._locate(incident, line)
-        evidence = self._evidence(incident, line_name, loc)
-        books = self.runbooks.retrieve(self._query(loc), k=2)
-        prompt = self._prompt(evidence, books)
-        answer = self._ask_llm(prompt)
+        return Analysis(evidence=self._evidence(incident, line_name, loc),
+                        location=f"{line_name} - {loc.segment}",
+                        rag_query=self._query(loc))
 
-        titles = tuple(b.title for b in books)
-        if answer is None:   # LLM failed twice: still give the engineer the facts
-            return Report(incident.incident_id, "water",
-                          problem="Water problem detected (LLM diagnosis unavailable)",
-                          location=f"{line_name} - {loc.segment}",
-                          root_cause="Not diagnosed: LLM output could not be used. See evidence and runbooks.",
-                          recommended_steps=tuple(f"Follow runbook: {t}" for t in titles),
-                          evidence=evidence, runbooks_used=titles, llm_ok=False)
-        return Report(incident.incident_id, "water",
-                      problem=str(answer["problem"]), location=str(answer["location"]),
-                      root_cause=str(answer["root_cause"]),
-                      recommended_steps=tuple(str(s) for s in answer["recommended_steps"]),
-                      evidence=evidence, runbooks_used=titles)
-
-    # ---------- step 1 + 2: fetch and locate ----------
+    # ---------- fetch and locate ----------
     def _find_line(self, incident: Incident):
         for name, line in cfg.LINES.items():
             ids = {s for s, _ in line["pressure"]} | {line["flow"]}
@@ -103,7 +81,7 @@ class WaterAgent:
         return Locator(pattern, segment, deltas,
                        self._mean(line["flow"], *before), self._mean(line["flow"], *now))
 
-    # ---------- step 3 + 4: RAG and LLM ----------
+    # ---------- facts and search words ----------
     def _evidence(self, incident: Incident, line_name: str, loc: Locator) -> str:
         alerts = "; ".join(f"{a.sensor_id} {a.rule}" for a in incident.alerts)
         lines = [f"Incident {incident.incident_id} on water {line_name}",
@@ -128,34 +106,3 @@ class WaterAgent:
         elif loc.pattern == "drop_between":
             words.append("pressure drops downstream, no build-up upstream")
         return " ".join(words)
-
-    def _prompt(self, evidence: str, books) -> str:
-        docs = "\n\n".join(f"--- Runbook: {b.title} ---\n{b.text}" for b in books) or "(no runbook matched)"
-        return (
-            "You are the water-systems expert for a car factory. An engineer will review your answer.\n"
-            "Use ONLY the facts and runbooks below. If unsure, say so in root_cause.\n\n"
-            f"FACTS\n{evidence}\n\nRUNBOOKS\n{docs}\n\n"
-            'Reply with JSON only, with exactly these keys:\n'
-            '{"problem": str, "location": str, "root_cause": str, "recommended_steps": [str, ...]}')
-
-    def _ask_llm(self, prompt: str) -> dict | None:
-        for attempt in range(2):
-            text = self.llm.complete(prompt if attempt == 0 else
-                                     prompt + "\n\nYour last reply was not valid JSON. Reply with JSON only.")
-            data = _parse(text)
-            if data is not None:
-                return data
-        return None
-
-
-_KEYS = {"problem", "location", "root_cause", "recommended_steps"}
-
-
-def _parse(text: str) -> dict | None:
-    try:
-        data = json.loads(text[text.index("{"): text.rindex("}") + 1])
-    except ValueError:
-        return None
-    if not isinstance(data, dict) or not _KEYS <= data.keys() or not isinstance(data["recommended_steps"], list):
-        return None
-    return data

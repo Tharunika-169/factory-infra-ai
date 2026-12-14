@@ -20,3 +20,19 @@ def diagnose_from_prompt(prompt: str) -> str:
     steps = [f"Follow runbook: {runbook.group(1)}"] if runbook else ["Inspect the segment"]
     return json.dumps({"problem": problem, "location": f"{line} - {segment}",
                        "root_cause": cause, "recommended_steps": steps})
+
+
+def diagnose_generic(prompt: str) -> str:
+    """Fake LLM for every agent. Uses ONLY what is in the prompt:
+    location from the 'Location:' line, problem = title of the first runbook,
+    root cause = that runbook's 'Likely causes' line."""
+    location = re.search(r"^Location: (.+)$", prompt, re.M).group(1)
+    first = re.search(r"--- Runbook: (.+?) ---\n(.*?)(?=\n--- Runbook:|\Z)", prompt, re.S)
+    if first is None:
+        return json.dumps({"problem": "Unknown", "location": location,
+                           "root_cause": "Unclear", "recommended_steps": ["Inspect manually"]})
+    title, body = first.group(1), first.group(2)
+    cause = re.search(r"^Likely causes: (.+)$", body, re.M)
+    return json.dumps({"problem": title, "location": location,
+                       "root_cause": cause.group(1) if cause else "Unclear",
+                       "recommended_steps": [f"Follow runbook: {title}"]})

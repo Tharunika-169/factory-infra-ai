@@ -8,7 +8,16 @@ from datetime import datetime
 
 from detector.alert import Alert
 
-DEFAULT_GAP_S = 600   # alerts more than 10 minutes apart are different incidents (example)
+DEFAULT_GAP_S = 1800  # alerts more than 30 minutes apart are different incidents (example, to tune)
+
+
+def routing_system(alert: Alert) -> str:
+    """Which specialist should see this alert?
+
+    Normally the sensor's own system. A frozen sensor is an instrument problem,
+    whatever it measures, so it goes to monitoring.
+    """
+    return "monitoring" if alert.rule == "flatline" else alert.system
 
 
 @dataclass(frozen=True)
@@ -34,7 +43,7 @@ def group_alerts(alerts: list[Alert], gap_s: int = DEFAULT_GAP_S) -> list[Incide
     incidents: list[Incident] = []
     by_system: dict[str, list[Alert]] = {}
     for a in sorted(alerts, key=lambda a: a.raised_at):
-        by_system.setdefault(a.system, []).append(a)
+        by_system.setdefault(routing_system(a), []).append(a)
 
     for system, group in by_system.items():
         batch = [group[0]]
