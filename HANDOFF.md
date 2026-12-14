@@ -22,8 +22,8 @@ Only the diagnosis step uses an LLM. Persistence ("abnormal for 2 min") avoids f
 ## Agreed plan: build and test fully on simulated data first, then switch to real data
 - M1 Fake factory simulator: DONE
 - M2 Detector (threshold, rate of change, flatline, persistence; no false alarms on 24 h of normal data): DONE
-- M3 Water agent (RAG runbooks + LLM diagnosis; tests use a fake LLM): NEXT
-- M4 All agents + router
+- M3 Water agent (RAG runbooks + LLM diagnosis; tests use a fake LLM): DONE
+- M4 All agents + router: NEXT
 - M5 End-to-end tests: every catalogue scenario (103 in the spreadsheet) as a pass/fail test
 - M6 Real-data readiness: data source is swappable; thresholds marked "to tune"
 
@@ -51,14 +51,27 @@ Water blockage physics in WTR-01: flow goes to 0, P1 and P2 rise about 0.6 bar, 
 
 Detection delay (seed 0, after fault start): WTR-01 and PWR-01 about 20 s (rate rule), TMP-01 about 6 min, MON-02 about 5 min, MCH-08 about 16 min.
 
+## What M3 built
+- `agents/incident.py`: `Incident` and `group_alerts()` (same system + alerts within 10 min = one incident). First version of the router's grouping; M4 extends it.
+- `agents/data_source.py`: `DataSource` interface (`window(sensor_id, start, end) -> values`) and `ListDataSource` for simulated readings. A real historian class replaces it at M6.
+- `agents/llm.py`: `LLM` interface (`complete(prompt) -> str`) and `FakeLLM` (string, list or function reply; keeps `.prompts`). No real provider class yet.
+- `agents/rag.py`: `RunbookStore` with plain word-match retrieval over `.md` files (no embeddings; same `retrieve()` interface can be swapped later).
+- `agents/water_config.py`: water line layout (P1-P4 in flow order, flow sensor) and example limits (RISE 0.2 bar, COLLAPSE -1.0 bar). A test keeps it in sync with the simulator.
+- `agents/water_agent.py`: `WaterAgent(llm, source, runbooks).investigate(incident) -> Report`. Steps: fetch before/now pressure and flow, locate by code (`locate()`: blockage | drop_between | supply_side | no_collapse | unknown), RAG, LLM JSON diagnosis (retry once on bad JSON; falls back to a code-only report with `llm_ok=False`).
+- `agents/report.py`: `Report` (problem, location, root_cause, recommended_steps, evidence, runbooks_used, llm_ok, needs_approval=True).
+- `agents/runbooks/water/`: 3 EXAMPLE runbooks (blockage/closed valve, pump/supply failure, pipe leak). Need review by real water engineers.
+- `tests/fakes.py` (`diagnose_from_prompt`: fake LLM that answers only from the prompt) and `tests/test_water_agent.py` (20 tests). Whole suite: 78 passing.
+
+Design choice: WHERE is computed by plain code (exact, testable); the LLM explains why and what next from the facts and runbooks. The fake-LLM tests check the plumbing (right facts and runbook reach the prompt, no answer key leaks, output parsed), NOT real LLM quality. That is test layer C, still to do.
+
 ## Status and open items
-- M1 and M2 are committed (2 commits on main).
-- One incident gives MANY alerts. WTR-01 raises 10 (5 sensors x a rate alert and a high/low alert). The router (M4) or the agent input must group alerts by system into one incident. Not built yet.
-- PWR-01 also raises a rate alert when the spike ends (power drops back). Correct, but decide later whether "returned to normal" should be treated differently.
-- Only 5 of the 103 catalogue scenarios are simulated. Add more as each agent is built, one function each in `scenarios.py`.
-- `data/factory_scenario_catalogue.xlsx` exists and is committed. At M5, add a test that every simulated scenario ID exists in it.
-- Thresholds and sizes are example numbers. The user planned to send the spreadsheet to maintenance, utilities, electrical and safety engineers for review.
-- Undecided: LLM provider and API key (needed by M3 for the real run; tests use a fake LLM). Suggested: plain Python functions without a framework, for learning.
+- M1, M2 and M3 are committed on main.
+- Undecided: LLM provider and API key. Needed for a real run and for layer C tests. Write one class with `complete(prompt)` for the chosen provider.
+- Only 5 of the 103 catalogue scenarios are simulated; only WTR-01 is water. Add scenarios as agents are built, one function each in `scenarios.py`.
+- `data/factory_scenario_catalogue.xlsx` exists. At M5, add a test that every simulated scenario ID exists in it.
+- Thresholds, runbooks and sizes are example numbers/text. The user planned to send the spreadsheet to maintenance, utilities, electrical and safety engineers for review.
+- PWR-01 also raises a rate alert when the spike ends (power falls back). Decide later if "returned to normal" needs separate handling.
+- `docs/project-overview.html` explains the project for newcomers; update its roadmap statuses as milestones finish.
 
 ## Next step
-Start M3: the water agent in `agents/`. Input: the water alerts grouped into one incident. Steps: fetch live data around the alert, RAG over water runbooks, LLM diagnosis (fake LLM in tests), produce a report with problem, location (use the P1-P4 pressure pattern to locate a blockage), root cause and recommended steps. Test it against the WTR-01 ground truth. Decide the LLM provider first.
+Start M4: the router and the remaining agents. Suggested order: (1) a `Router` that takes alerts, calls `group_alerts`, and dispatches each incident to the agent for its system; (2) refactor what the water agent has in common (fetch, RAG, prompt, JSON parse, fallback) into a shared base so each new agent only supplies its locator, config and runbooks; (3) add agents one by one with a matching scenario each (electricity PWR-01, temperature TMP-01, machinery MCH-08, monitoring MON-02), each tested against its ground truth with the fake LLM.
