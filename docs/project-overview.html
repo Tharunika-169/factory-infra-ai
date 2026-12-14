@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Factory Infrastructure AI: Project Overview</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --ink: #1c2330; --muted: #5b6577; --line: #d9dee7;
+    --blue: #2563eb; --blue-bg: #e8f0ff;
+    --green: #15803d; --green-bg: #e3f6ea;
+    --amber: #b45309; --amber-bg: #fdf1dc;
+    --purple: #6d28d9; --purple-bg: #efe8fd;
+    --red: #b91c1c; --red-bg: #fde8e8;
+    --grey-bg: #eceff4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12161d; --card: #1a2029; --ink: #e8ecf3; --muted: #a0a9ba; --line: #2d3644;
+      --blue: #7aa7ff; --blue-bg: #1b2b4d;
+      --green: #5fd38a; --green-bg: #163324;
+      --amber: #f2b45c; --amber-bg: #3a2a12;
+      --purple: #b79bff; --purple-bg: #2c2149;
+      --red: #ff8f8f; --red-bg: #3d1c1c;
+      --grey-bg: #232a36;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 20px 80px; }
+  header { padding: 56px 0 24px; }
+  header h1 { font-size: 2.2rem; line-height: 1.2; margin: 0 0 12px; }
+  header p { font-size: 1.15rem; color: var(--muted); margin: 0; max-width: 720px; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 0; }
+  nav a { font-size: .85rem; padding: 4px 12px; border-radius: 99px; text-decoration: none;
+          background: var(--card); border: 1px solid var(--line); color: var(--ink); }
+  nav a:hover { border-color: var(--blue); color: var(--blue); }
+  section { margin-top: 56px; }
+  h2 { font-size: 1.5rem; margin: 0 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+  .grid { display: grid; gap: 14px; }
+  .g2 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+  .g3 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .tag { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .04em;
+         text-transform: uppercase; padding: 2px 9px; border-radius: 99px; }
+  .t-green  { background: var(--green-bg);  color: var(--green); }
+  .t-blue   { background: var(--blue-bg);   color: var(--blue); }
+  .t-purple { background: var(--purple-bg); color: var(--purple); }
+  .t-grey   { background: var(--grey-bg);   color: var(--muted); }
+
+  /* block diagram pieces */
+  .flow { display: flex; flex-direction: column; align-items: center; gap: 0; }
+  .block { width: 100%; max-width: 620px; border-radius: 12px; padding: 14px 18px;
+           border: 2px solid var(--line); background: var(--card); text-align: center; }
+  .block b { display: block; font-size: 1.02rem; }
+  .block small { color: var(--muted); display: block; margin-top: 2px; }
+  .b-blue   { border-color: var(--blue);   background: var(--blue-bg); }
+  .b-green  { border-color: var(--green);  background: var(--green-bg); }
+  .b-amber  { border-color: var(--amber);  background: var(--amber-bg); }
+  .b-purple { border-color: var(--purple); background: var(--purple-bg); }
+  .b-grey   { border-color: var(--line);   background: var(--grey-bg); }
+  .arrow { text-align: center; color: var(--muted); font-size: .85rem; line-height: 1.2; padding: 4px 0; }
+  .arrow::before { content: "│"; display: block; }
+  .arrow::after  { content: "▼"; display: block; font-size: .8rem; }
+  .arrow span { display: block; padding: 2px 0; font-style: italic; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; width: 100%; }
+  .row .block { flex: 1 1 130px; max-width: 190px; padding: 10px 8px; }
+  .row .block b { font-size: .95rem; }
+  .branch { width: 100%; text-align: center; color: var(--muted); font-size: .85rem; padding: 2px 0; }
+
+  /* pipe diagram */
+  .pipe { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .node { text-align: center; padding: 8px 14px; border-radius: 10px; border: 2px solid var(--line);
+          background: var(--card); min-width: 84px; }
+  .node b { display: block; font-size: 1.1rem; }
+  .node small { color: var(--muted); }
+  .pipe .link { color: var(--muted); }
+  .bad { border-color: var(--red); background: var(--red-bg); }
+  .good { border-color: var(--green); background: var(--green-bg); }
+  .gap { color: var(--red); font-weight: 800; padding: 0 4px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; }
+  .steps { counter-reset: s; list-style: none; padding: 0; margin: 0; }
+  .steps li { counter-increment: s; position: relative; padding: 4px 0 14px 46px; }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: 2px; width: 30px; height: 30px;
+        border-radius: 50%; background: var(--blue); color: #fff; font-weight: 700;
+        display: grid; place-items: center; font-size: .9rem; }
+  .note { border-left: 4px solid var(--amber); background: var(--amber-bg); padding: 12px 16px;
+          border-radius: 0 10px 10px 0; margin-top: 16px; }
+  .roadmap { display: flex; flex-direction: column; gap: 14px; }
+  .step { display: flex; gap: 14px; align-items: flex-start; }
+  .step .m { flex: 0 0 52px; text-align: center; font-weight: 800; padding: 6px 0; border-radius: 10px; }
+  .m-done { background: var(--green-bg); color: var(--green); }
+  .m-next { background: var(--blue-bg); color: var(--blue); }
+  .m-later { background: var(--grey-bg); color: var(--muted); }
+  .step p { margin: 0; }
+  .step .st { font-size: .85rem; color: var(--muted); }
+  footer { margin-top: 64px; color: var(--muted); font-size: .85rem; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <span class="tag t-blue">Project overview</span>
+  <h1>Factory Infrastructure AI</h1>
+  <p>A team of AI agents that watches a car factory's utilities and machines, spots trouble early,
+     works out <b>where</b> it is and <b>why</b> it happened, and tells an engineer what to do next.</p>
+  <nav>
+    <a href="#problem">The problem</a>
+    <a href="#big-picture">Big picture</a>
+    <a href="#agents">The agents</a>
+    <a href="#inside">Inside an agent</a>
+    <a href="#example">Worked example</a>
+    <a href="#principles">Design rules</a>
+    <a href="#simulator">Testing without a factory</a>
+    <a href="#roadmap">Roadmap</a>
+    <a href="#glossary">Glossary</a>
+  </nav>
+</header>
+
+<section id="problem">
+  <h2>1. What problem does this solve?</h2>
+  <p class="sub">A car factory runs on water, electricity, heat and hundreds of machines. When one of them drifts out of range, it can stop the whole line.</p>
+  <div class="grid g3">
+    <div class="card"><b>Today</b><br>People watch dashboards and react after something fails. Finding the cause means digging through many screens and manuals.</div>
+    <div class="card"><b>With this system</b><br>Sensors are watched automatically. When something is wrong, an agent explains where and why, and suggests next steps.</div>
+    <div class="card"><b>What stays human</b><br>An engineer reviews every recommendation. The AI never takes action on its own.</div>
+  </div>
+  <div class="note"><b>No question is asked.</b> Nobody types a query. The sensor data itself starts the whole process.</div>
+</section>
+
+<section id="big-picture">
+  <h2>2. The big picture</h2>
+  <p class="sub">Data flows from the top to the bottom. Each box does one job.</p>
+  <div class="card">
+    <div class="flow">
+      <div class="block b-grey"><b>Factory sensors</b><small>water · power · temperature · machinery · utilities · safety · monitoring</small></div>
+      <div class="arrow"><span>numbers, every few seconds</span></div>
+      <div class="block b-green"><b>Detector</b><small>Plain code. Is a value too high, too low, changing too fast, or frozen? Has it stayed that way long enough?</small></div>
+      <div class="arrow"><span>Alert (a small structured form)</span></div>
+      <div class="block b-amber"><b>Router</b><small>Plain code. Groups related alerts into one incident and picks the right specialist.</small></div>
+      <div class="arrow"><span>incident</span></div>
+      <div class="block b-purple"><b>Specialist agent</b><small>Gathers data, searches runbooks, uses an LLM to explain where and why.</small></div>
+      <div class="arrow"><span>report: problem · location · cause · next steps</span></div>
+      <div class="block b-blue"><b>Engineer approves</b><small>A person reads the report and decides what to do.</small></div>
+    </div>
+    <p style="margin:18px 0 0;color:var(--muted)">
+      <span class="tag t-green">Plain code</span> boxes are fast, free and predictable.
+      <span class="tag t-purple">AI</span> is used in only one place: the diagnosis.
+    </p>
+  </div>
+</section>
+
+<section id="agents">
+  <h2>3. A team of specialist agents</h2>
+  <p class="sub">This is a multi-agent system. Each agent is an expert in one part of the factory, the way a plant has a water engineer, an electrician and a maintenance lead.</p>
+  <div class="card">
+    <div class="flow">
+      <div class="block b-amber"><b>Router</b><small>reads the alert's system and hands it to the right expert</small></div>
+      <div class="arrow"><span></span></div>
+      <div class="row">
+        <div class="block b-purple"><b>💧 Water</b><small>pressure, flow, blockages</small></div>
+        <div class="block b-purple"><b>⚡ Electricity</b><small>load, spikes, feeders</small></div>
+        <div class="block b-purple"><b>🌡 Temperature</b><small>ovens, zones, cooling</small></div>
+        <div class="block b-purple"><b>⚙ Machinery</b><small>vibration, bearings</small></div>
+        <div class="block b-purple"><b>🛠 Utilities</b><small>air, steam, gas</small></div>
+        <div class="block b-purple"><b>🛡 Safety</b><small>hazards, alarms</small></div>
+        <div class="block b-purple"><b>📡 Monitoring</b><small>stuck or faulty sensors</small></div>
+      </div>
+    </div>
+    <p style="margin:18px 0 0;color:var(--muted)">
+      Each agent has its own runbooks and its own way of reading the data. The water agent knows that
+      a pressure pattern along a pipe points to a blockage. The monitoring agent knows that a value
+      that never changes usually means a broken sensor, not a calm factory.
+    </p>
+  </div>
+</section>
+
+<section id="inside">
+  <h2>4. Inside one agent</h2>
+  <p class="sub">Every specialist follows the same three steps. Only step 3 uses an LLM.</p>
+  <div class="grid g3">
+    <div class="card">
+      <span class="tag t-grey">Step 1</span>
+      <h3 style="margin:8px 0">Fetch live data</h3>
+      <p>Pull the readings around the alert time from all nearby sensors. One sensor may not tell the story, but a pattern across several will.</p>
+    </div>
+    <div class="card">
+      <span class="tag t-grey">Step 2</span>
+      <h3 style="margin:8px 0">Search the runbooks (RAG)</h3>
+      <p>RAG means "look it up first". The agent searches the plant's own how-to documents for similar situations and known fixes.</p>
+    </div>
+    <div class="card">
+      <span class="tag t-purple">Step 3 · uses an LLM</span>
+      <h3 style="margin:8px 0">Diagnose</h3>
+      <p>The LLM reads the data and the runbook text and writes: what is wrong, where, the likely cause, and the recommended steps.</p>
+    </div>
+  </div>
+</section>
+
+<section id="example">
+  <h2>5. A worked example: blocked water pipe</h2>
+  <p class="sub">Water line 3 has four pressure sensors in flow order. A normal day looks like this:</p>
+  <div class="card">
+    <div class="pipe">
+      <div class="node">Pump</div><span class="link">→</span>
+      <div class="node good"><b>4.0</b><small>P1 bar</small></div><span class="link">→</span>
+      <div class="node good"><b>3.8</b><small>P2 bar</small></div><span class="link">→</span>
+      <div class="node good"><b>3.5</b><small>P3 bar</small></div><span class="link">→</span>
+      <div class="node good"><b>3.2</b><small>P4 bar</small></div><span class="link">→</span>
+      <div class="node">Machines</div>
+    </div>
+    <p style="text-align:center;color:var(--muted);margin:6px 0 22px">Normal: pressure falls gently along the pipe, and flow is about 40 L/min.</p>
+
+    <p><b>Now something blocks the pipe between P2 and P3:</b></p>
+    <div class="pipe">
+      <div class="node">Pump</div><span class="link">→</span>
+      <div class="node bad"><b>4.6</b><small>P1 ↑</small></div><span class="link">→</span>
+      <div class="node bad"><b>4.4</b><small>P2 ↑</small></div>
+      <span class="gap">▌ BLOCKED ▐</span>
+      <div class="node bad"><b>0.1</b><small>P3 ↓</small></div><span class="link">→</span>
+      <div class="node bad"><b>0.1</b><small>P4 ↓</small></div><span class="link">→</span>
+      <div class="node bad"><b>0</b><small>flow L/min</small></div>
+    </div>
+    <p style="text-align:center;color:var(--muted);margin:6px 0 22px">Pressure piles up before the blockage and collapses after it. That pattern shows <i>where</i> it is.</p>
+
+    <ol class="steps">
+      <li><b>Detector</b> sees flow at 0 and pressure at P3 collapsing. It waits to confirm the problem persists, then raises alerts.</li>
+      <li><b>Router</b> sees that all the alerts are about water, merges them into one incident, and sends it to the Water agent.</li>
+      <li><b>Water agent</b> notices that P1 and P2 are high while P3 and P4 are low, so the blockage sits between P2 and P3. The runbook suggests a blocked strainer or a closed valve.</li>
+      <li><b>Report to the engineer:</b> "Flow stopped, blockage between P2 and P3, likely strainer or valve. Please inspect."</li>
+    </ol>
+  </div>
+</section>
+
+<section id="principles">
+  <h2>6. Design rules</h2>
+  <div class="grid g2">
+    <div class="card"><b>Data starts the flow</b><br>No user query. Sensors trigger everything.</div>
+    <div class="card"><b>AI only where it's needed</b><br>Detection and routing are plain code, so they are fast, cheap and repeatable. The LLM only reasons about the cause.</div>
+    <div class="card"><b>Don't cry wolf</b><br>An alert needs the problem to <i>persist</i> (for example 2 minutes). A single bad reading is ignored, so engineers keep trusting the alerts.</div>
+    <div class="card"><b>Humans decide</b><br>The system recommends. An engineer approves every action.</div>
+    <div class="card"><b>Test before touching the real plant</b><br>Everything is built and tested on simulated data with a known right answer, then switched to real data.</div>
+    <div class="card"><b>Limits are placeholders</b><br>All thresholds are example numbers, marked "to tune". Plant engineers will review them before real use.</div>
+  </div>
+</section>
+
+<section id="simulator">
+  <h2>7. Testing without a factory</h2>
+  <p class="sub">We can't break a real plant to test our code, so we built a pretend one.</p>
+  <div class="card">
+    <div class="flow">
+      <div class="block b-grey"><b>Simulator</b><small>9 sensors with normal behaviour (a base value, a day/night wave, random wobble)</small></div>
+      <div class="arrow"><span>inject a fault on purpose</span></div>
+      <div class="block b-grey"><b>Scenario</b><small>e.g. "water blockage". Produces broken data <u>and</u> an answer key (problem, location, cause, start time).</small></div>
+      <div class="arrow"><span>played back one moment at a time, like a live feed</span></div>
+      <div class="block b-green"><b>Detector</b><small>never sees the answer key</small></div>
+      <div class="arrow"><span>alerts</span></div>
+      <div class="block b-blue"><b>Tests compare</b><small>alerts vs. answer key → pass or fail</small></div>
+    </div>
+    <p style="margin:18px 0 0;color:var(--muted)">
+      Later the simulator is swapped for real sensors. The detector can't tell the difference, because both
+      deliver data the same way.
+    </p>
+  </div>
+</section>
+
+<section id="roadmap">
+  <h2>8. Roadmap</h2>
+  <p class="sub">Built in small steps ("milestones"), each tested before the next begins.</p>
+  <div class="card roadmap">
+    <div class="step"><div class="m m-done">M1</div><div><p><b>Fake factory simulator</b> <span class="tag t-green">Done</span></p>
+      <p class="st">9 sensors, 5 fault scenarios, answer keys, live-feed playback, 16 tests.</p></div></div>
+    <div class="step"><div class="m m-done">M2</div><div><p><b>Detector</b> <span class="tag t-green">Done</span></p>
+      <p class="st">Threshold, rate-of-change, frozen-sensor checks and persistence. No false alarms on 24 h of normal data; every simulated fault caught. 42 tests.</p></div></div>
+    <div class="step"><div class="m m-next">M3</div><div><p><b>Water agent</b> <span class="tag t-blue">Next</span></p>
+      <p class="st">Runbook search plus LLM diagnosis. Tests use a fake LLM so they need no API key.</p></div></div>
+    <div class="step"><div class="m m-later">M4</div><div><p><b>All agents + router</b> <span class="tag t-grey">Planned</span></p>
+      <p class="st">The remaining specialists, and grouping many alerts into one incident.</p></div></div>
+    <div class="step"><div class="m m-later">M5</div><div><p><b>End-to-end tests</b> <span class="tag t-grey">Planned</span></p>
+      <p class="st">Every scenario in the 103-item catalogue becomes a pass/fail test.</p></div></div>
+    <div class="step"><div class="m m-later">M6</div><div><p><b>Real-data readiness</b> <span class="tag t-grey">Planned</span></p>
+      <p class="st">Swap in real sensors; engineers tune the thresholds.</p></div></div>
+  </div>
+  <div class="note"><b>Still open:</b> which LLM provider to use. It is needed for real runs of M3 onward. Tests use a fake LLM, so building can continue without it.</div>
+</section>
+
+<section id="glossary">
+  <h2>9. Glossary</h2>
+  <div class="card">
+    <table>
+      <tr><th>Term</th><th>Meaning</th></tr>
+      <tr><td>Agent</td><td>A program that investigates one kind of problem: it gathers information, reasons about it and produces a result.</td></tr>
+      <tr><td>Multi-agent</td><td>Several specialist agents working together, with a router deciding who handles what.</td></tr>
+      <tr><td>LLM</td><td>Large language model, the AI that reads text and data and writes explanations.</td></tr>
+      <tr><td>RAG</td><td>Retrieval-augmented generation. The AI first looks up relevant documents (runbooks), then answers using them.</td></tr>
+      <tr><td>Runbook</td><td>A how-to document: "if you see X, check Y, then do Z".</td></tr>
+      <tr><td>Alert</td><td>A structured record made by code when something looks wrong: which sensor, what rule, when.</td></tr>
+      <tr><td>Incident</td><td>One real-world problem, which may have caused several alerts at once.</td></tr>
+      <tr><td>Persistence</td><td>Requiring a problem to last for a set time before alerting, to avoid false alarms.</td></tr>
+      <tr><td>Ground truth</td><td>The known right answer for a simulated scenario, used to grade the system.</td></tr>
+      <tr><td>Milestone (M1…M6)</td><td>One build step of the project.</td></tr>
+    </table>
+  </div>
+</section>
+
+<footer>Factory Infrastructure AI · status: M1 and M2 complete, M3 next</footer>
+</div>
+</body>
+</html>
