@@ -53,12 +53,56 @@ def _mch_08(t):
 def _mon_02(t):
     """Oven zone 1 sensor freezes on its last value."""
     return ([Fault("flatline", "TMP-OVEN-Z1", t)],
-            dict(system="monitoring", problem="Sensor value stuck",
+            dict(system="monitoring", problem="Sensor value stuck / out of range",
                  location="Paint oven - zone 1 sensor", root_cause="Failed sensor or wiring fault"))
 
 
-SCENARIOS = {"WTR-01": _wtr_01, "PWR-01": _pwr_01, "TMP-01": _tmp_01,
-             "MCH-08": _mch_08, "MON-02": _mon_02}
+def _wtr_03(t):
+    """Low water pressure: every pressure falls together (pump / supply side), flow drops."""
+    faults = [Fault("offset", sid, t, params={"delta": -2.8})
+              for sid in ("WTR-L3-P1", "WTR-L3-P2", "WTR-L3-P3", "WTR-L3-P4")]
+    faults.append(Fault("offset", "WTR-L3-FLOW", t, params={"delta": -22.0}))
+    return faults, dict(system="water", problem="Low water pressure",
+                        location="Line 3 - pump / supply side (at or before P1)",
+                        root_cause="Pump wear or supply problem upstream of P1")
+
+
+def _wtr_05(t):
+    """Pipe leak: pressure falls after the leak but does NOT build up before it."""
+    faults = [Fault("offset", "WTR-L3-P3", t, params={"delta": -1.6}),
+              Fault("offset", "WTR-L3-P4", t, params={"delta": -1.6}),
+              Fault("offset", "WTR-L3-FLOW", t, params={"delta": -8.0})]
+    return faults, dict(system="water", problem="Pipe leak / burst",
+                        location="Line 3 - between P2 and P3",
+                        root_cause="Leaking joint or burst pipe between P2 and P3")
+
+
+def _tmp_02(t):
+    """Paint oven zone 1 cools 30 C over 5 minutes."""
+    return ([Fault("drift", "TMP-OVEN-Z1", t, params={"delta": -30.0, "ramp_s": 300})],
+            dict(system="temperature", problem="Paint oven too cold",
+                 location="Paint oven - zone 1", root_cause="Burner failure or low gas pressure in zone 1"))
+
+
+def _mch_01(t):
+    """Press vibration jumps and stays high."""
+    return ([Fault("offset", "MCH-PRESS1-VIB", t, params={"delta": 5.5})],
+            dict(system="machinery", problem="High vibration",
+                 location="Press 1 - main bearing",
+                 root_cause="Bearing wear, misalignment, imbalance or loose mounting"))
+
+
+def _pwr_02(t):
+    """Feeder 2 load climbs 60 kW over 10 minutes and stays high."""
+    return ([Fault("drift", "PWR-FEEDER2-KW", t, params={"delta": 60.0, "ramp_s": 600})],
+            dict(system="electricity", problem="Overload on feeder/transformer",
+                 location="Feeder 2 (body shop)", root_cause="Too much connected equipment or phase imbalance on feeder 2"))
+
+
+SCENARIOS = {"WTR-01": _wtr_01, "WTR-03": _wtr_03, "WTR-05": _wtr_05,
+             "PWR-01": _pwr_01, "PWR-02": _pwr_02,
+             "TMP-01": _tmp_01, "TMP-02": _tmp_02,
+             "MCH-01": _mch_01, "MCH-08": _mch_08, "MON-02": _mon_02}
 
 
 def run_normal(seed: int = 0, start: datetime = DEFAULT_START,

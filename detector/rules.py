@@ -45,8 +45,9 @@ def default_rules() -> list[Rule]:
         _high("PWR-FEEDER2-KW", 230.0), _rate("PWR-FEEDER2-KW", 40.0),
         # paint oven
         _high("TMP-OVEN-Z1", 190.0), _high("TMP-OVEN-Z2", 195.0),
+        _low("TMP-OVEN-Z1", 160.0), _low("TMP-OVEN-Z2", 165.0),
         # machinery
-        _high("MCH-PRESS1-VIB", 4.5),
+        _high("MCH-PRESS1-VIB", 4.5), _rate("MCH-PRESS1-VIB", 2.0),
     ]
     sensors = ["WTR-L3-P1", "WTR-L3-P2", "WTR-L3-P3", "WTR-L3-P4", "WTR-L3-FLOW",
                "PWR-FEEDER2-KW", "TMP-OVEN-Z1", "TMP-OVEN-Z2", "MCH-PRESS1-VIB"]

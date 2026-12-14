@@ -34,7 +34,7 @@ def locate(deltas: dict[str, float], labels: list[str]) -> tuple[str, str]:
     if not collapsed:
         return "no_collapse", "no pressure collapse found"
     if len(collapsed) == len(labels):
-        return "supply_side", f"at or before {labels[0]} (pump / supply side)"
+        return "supply_side", f"pump / supply side (at or before {labels[0]})"
     first = collapsed[0]
     if first == 0:
         return "unknown", f"pressure collapsed at {labels[0]} but not everywhere"

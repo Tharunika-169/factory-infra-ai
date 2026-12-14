@@ -8,19 +8,10 @@ from agents.rag import RunbookStore
 from agents.sensor_agent import SensorAgent
 from detector.detector import detect
 from simulator.scenarios import SCENARIOS, run_normal, run_scenario
+from tests.expectations import EXPECTED
 from tests.fakes import diagnose_generic
 
 SEEDS = [0, 1, 2, 3, 4]
-
-# scenario -> (runbook the agent should pick first, a word the root cause must contain)
-EXPECTED = {
-    "WTR-01": ("Water line blockage or closed valve", "strainer"),
-    "PWR-01": ("Power spike on a feeder", "load"),
-    "TMP-01": ("Oven zone overheating", "thermocouple"),
-    "MCH-08": ("Bearing wear (vibration trend)", "bearing"),
-    "MON-02": ("Stuck (frozen) sensor", "sensor"),
-}
-
 
 def pipeline(run, llm=None):
     llm = llm or FakeLLM(diagnose_generic)

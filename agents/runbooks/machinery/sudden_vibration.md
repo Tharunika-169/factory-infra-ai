@@ -1,5 +1,5 @@
 # Sudden vibration jump
-Symptoms: vibration sudden jump spike, high above the limit, may return to normal.
+Symptoms: vibration sudden jump spike, high above the limit. May return to normal, or stay persistent still abnormal.
 Likely causes: loose mounting, a foreign object, imbalance after a tool change, a crash or overload event.
 Steps:
 1. Check mounting bolts and guards.

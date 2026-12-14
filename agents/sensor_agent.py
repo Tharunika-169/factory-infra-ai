@@ -64,7 +64,8 @@ class SensorAgent(BaseAgent):
         peak = max(values, key=lambda v: abs(v - typical))
         recovered = abs(latest - typical) <= 0.5 * abs(peak - typical)
         words = ["high above" if peak > typical else "low below"]
-        words.append("sudden jump spike" if shape == "sudden" else "gradual drift trend slowly rising worsening")
+        trend = "rising" if peak > typical else "falling"
+        words.append("sudden jump spike" if shape == "sudden" else f"gradual drift trend slowly {trend} worsening")
         words.append("temporary returned back to normal" if recovered else "persistent still abnormal")
         state = "back to normal" if recovered else "still abnormal"
         return (f"{name}: typical {typical:.1f}, peak {peak:.1f} ({peak - typical:+.1f}), "
