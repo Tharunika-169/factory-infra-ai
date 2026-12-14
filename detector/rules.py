@@ -1,0 +1,53 @@
+"""Detection rules per sensor.
+
+ALL LIMITS ARE EXAMPLES ("to tune"). Real plant limits come from engineers later.
+
+kind:       high | low | rate | flatline
+limit:      high/low -> the value limit;  rate -> max change allowed within window_s
+window_s:   rate -> look-back time;  flatline -> how long the value must stay frozen
+persist_s:  condition must hold this long before we alert (avoids false alarms)
+clear_s:    condition must be gone this long before the same alert can fire again
+"""
+from dataclasses import dataclass
+
+THRESHOLD_PERSIST_S = 120   # "abnormal for 2 minutes"
+RATE_PERSIST_S = 20         # a sudden jump shows up for only ~30 s, so persist less
+FLATLINE_WINDOW_S = 300
+CLEAR_S = 120
+
+
+@dataclass(frozen=True)
+class Rule:
+    sensor_id: str
+    kind: str
+    limit: float | None = None
+    window_s: int = 0
+    persist_s: int = THRESHOLD_PERSIST_S
+    clear_s: int = CLEAR_S
+
+
+def _high(sid, limit): return Rule(sid, "high", limit)
+def _low(sid, limit): return Rule(sid, "low", limit)
+def _rate(sid, limit): return Rule(sid, "rate", limit, window_s=30, persist_s=RATE_PERSIST_S)
+def _flat(sid): return Rule(sid, "flatline", window_s=FLATLINE_WINDOW_S, persist_s=0)
+
+
+def default_rules() -> list[Rule]:
+    rules = [
+        # water line 3
+        _high("WTR-L3-P1", 4.4), _high("WTR-L3-P2", 4.2),
+        _low("WTR-L3-P3", 2.5), _low("WTR-L3-P4", 2.2),
+        _low("WTR-L3-FLOW", 15.0),
+        _rate("WTR-L3-P1", 0.4), _rate("WTR-L3-P2", 0.4),
+        _rate("WTR-L3-P3", 0.8), _rate("WTR-L3-P4", 0.8),
+        _rate("WTR-L3-FLOW", 15.0),
+        # electricity
+        _high("PWR-FEEDER2-KW", 230.0), _rate("PWR-FEEDER2-KW", 40.0),
+        # paint oven
+        _high("TMP-OVEN-Z1", 190.0), _high("TMP-OVEN-Z2", 195.0),
+        # machinery
+        _high("MCH-PRESS1-VIB", 4.5),
+    ]
+    sensors = ["WTR-L3-P1", "WTR-L3-P2", "WTR-L3-P3", "WTR-L3-P4", "WTR-L3-FLOW",
+               "PWR-FEEDER2-KW", "TMP-OVEN-Z1", "TMP-OVEN-Z2", "MCH-PRESS1-VIB"]
+    return rules + [_flat(s) for s in sensors]
