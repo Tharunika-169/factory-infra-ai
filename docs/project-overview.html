@@ -280,9 +280,9 @@
       <p class="st">Threshold, rate-of-change, frozen-sensor checks and persistence. No false alarms on 24 h of normal data; every simulated fault caught. 42 tests.</p></div></div>
     <div class="step"><div class="m m-done">M3</div><div><p><b>Water agent</b> <span class="tag t-green">Done</span></p>
       <p class="st">Finds the location from the pressure pattern, searches runbooks, and asks the LLM for cause and next steps. Tested with a fake LLM, so no API key is needed. 20 tests.</p></div></div>
-    <div class="step"><div class="m m-next">M4</div><div><p><b>All agents + router</b> <span class="tag t-blue">Next</span></p>
-      <p class="st">The remaining specialists, and grouping many alerts into one incident.</p></div></div>
-    <div class="step"><div class="m m-later">M5</div><div><p><b>End-to-end tests</b> <span class="tag t-grey">Planned</span></p>
+    <div class="step"><div class="m m-done">M4</div><div><p><b>All agents + router</b> <span class="tag t-green">Done</span></p>
+      <p class="st">Router groups alerts into incidents and sends each to its specialist: water, electricity, temperature, machinery, monitoring. Utilities and safety agents are still to come. 40 tests.</p></div></div>
+    <div class="step"><div class="m m-next">M5</div><div><p><b>End-to-end tests</b> <span class="tag t-blue">Next</span></p>
       <p class="st">Every scenario in the 103-item catalogue becomes a pass/fail test.</p></div></div>
     <div class="step"><div class="m m-later">M6</div><div><p><b>Real-data readiness</b> <span class="tag t-grey">Planned</span></p>
       <p class="st">Swap in real sensors; engineers tune the thresholds.</p></div></div>
@@ -309,7 +309,7 @@
   </div>
 </section>
 
-<footer>Factory Infrastructure AI · status: M1, M2 and M3 complete, M4 next</footer>
+<footer>Factory Infrastructure AI · status: M1 to M4 complete, M5 next</footer>
 </div>
 </body>
 </html>

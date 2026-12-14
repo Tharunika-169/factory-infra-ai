@@ -23,8 +23,8 @@ Only the diagnosis step uses an LLM. Persistence ("abnormal for 2 min") avoids f
 - M1 Fake factory simulator: DONE
 - M2 Detector (threshold, rate of change, flatline, persistence; no false alarms on 24 h of normal data): DONE
 - M3 Water agent (RAG runbooks + LLM diagnosis; tests use a fake LLM): DONE
-- M4 All agents + router: NEXT
-- M5 End-to-end tests: every catalogue scenario (103 in the spreadsheet) as a pass/fail test
+- M4 All agents + router: DONE
+- M5 End-to-end tests: every catalogue scenario (103 in the spreadsheet) as a pass/fail test: NEXT
 - M6 Real-data readiness: data source is swappable; thresholds marked "to tune"
 
 Test layers: (A) detector tests, plain code; (B) agent tests with a fake LLM; (C) a few end-to-end tests with the real LLM.
@@ -64,14 +64,27 @@ Detection delay (seed 0, after fault start): WTR-01 and PWR-01 about 20 s (rate 
 
 Design choice: WHERE is computed by plain code (exact, testable); the LLM explains why and what next from the facts and runbooks. The fake-LLM tests check the plumbing (right facts and runbook reach the prompt, no answer key leaks, output parsed), NOT real LLM quality. That is test layer C, still to do.
 
+## What M4 built
+- `agents/base.py`: `BaseAgent` + `Analysis(evidence, location, rag_query)`. Shared steps: RAG, prompt (adds a `Location:` line), LLM call with one retry, code-only fallback report. A new agent only implements `analyze(incident)`.
+- `agents/water_agent.py`: refactored onto `BaseAgent` (only the water-specific locator and facts remain; its tests were unchanged).
+- `agents/sensor_agent.py`: `SensorAgent(system, role, ...)`, a generic agent for electricity, temperature, machinery, monitoring. Per alerting sensor it computes typical value (median of the hour ending 5 min before the problem), peak, latest, recovered or not, and SHAPE (sudden = a rate alert, gradual, frozen). These become facts and search words.
+- `agents/router.py`: `Router(agents).handle(alerts) -> [Report]` and `build_router(llm, source)`. Groups alerts into incidents, dispatches by system. Missing agent or crashing agent gives a flagged Report (`llm_ok=False`) and the other incidents continue.
+- `agents/incident.py`: `routing_system(alert)`: a `flatline` alert routes to "monitoring" whatever the sensor measures. Incident gap raised from 10 to 30 min (so the PWR-01 spike and its end-of-spike rate alert are one incident). Example value, to tune.
+- `agents/runbooks/{electricity,temperature,machinery,monitoring}/`: 2 EXAMPLE runbooks each (8 new), written so the "Likely causes" line is realistic. Need review by real engineers.
+- `tests/fakes.py`: added `diagnose_generic` (fake LLM that answers only from the prompt). `tests/test_router.py`: 22 tests (40 with parametrization). Whole suite: 118 passing.
+
+Full chain now works on the simulator: sensors -> detector -> router -> agent -> Report, one correct report per scenario for 5 seeds each, none on a normal day.
+
 ## Status and open items
-- M1, M2 and M3 are committed on main.
-- Undecided: LLM provider and API key. Needed for a real run and for layer C tests. Write one class with `complete(prompt)` for the chosen provider.
-- Only 5 of the 103 catalogue scenarios are simulated; only WTR-01 is water. Add scenarios as agents are built, one function each in `scenarios.py`.
+- M1 to M4 are committed on main.
+- Undecided: LLM provider and API key. Needed for a real run and for layer C tests (real LLM, a few scenarios). Write one class with `complete(prompt)`.
+- Only 5 of the 103 catalogue scenarios are simulated (WTR-01, PWR-01, TMP-01, MCH-08, MON-02), one per agent. Only the water agent has a real locator; the SensorAgent reports facts and lets the LLM reason.
+- Not built yet: utilities and safety agents (no sensors or scenarios for them in the simulator).
+- RAG returns the top 2 runbooks even if the 2nd is only loosely related. A relevance cutoff is a possible tuning step.
+- Fake-LLM tests check the plumbing (right facts and runbook reach the prompt, no answer key leaks, output parsed), NOT real LLM quality.
 - `data/factory_scenario_catalogue.xlsx` exists. At M5, add a test that every simulated scenario ID exists in it.
-- Thresholds, runbooks and sizes are example numbers/text. The user planned to send the spreadsheet to maintenance, utilities, electrical and safety engineers for review.
-- PWR-01 also raises a rate alert when the spike ends (power falls back). Decide later if "returned to normal" needs separate handling.
-- `docs/project-overview.html` explains the project for newcomers; update its roadmap statuses as milestones finish.
+- Thresholds, runbooks, gaps and sizes are example values. The user planned to send the spreadsheet to maintenance, utilities, electrical and safety engineers for review.
+- `docs/project-overview.html` explains the project for newcomers; keep its roadmap statuses current.
 
 ## Next step
-Start M4: the router and the remaining agents. Suggested order: (1) a `Router` that takes alerts, calls `group_alerts`, and dispatches each incident to the agent for its system; (2) refactor what the water agent has in common (fetch, RAG, prompt, JSON parse, fallback) into a shared base so each new agent only supplies its locator, config and runbooks; (3) add agents one by one with a matching scenario each (electricity PWR-01, temperature TMP-01, machinery MCH-08, monitoring MON-02), each tested against its ground truth with the fake LLM.
+Start M5: end-to-end tests over the scenario catalogue. First read `data/factory_scenario_catalogue.xlsx` (columns, the 103 IDs, which systems). Then: (1) a test that every simulated scenario ID exists in the catalogue; (2) a table-driven end-to-end test (scenario -> detect -> router -> report) so adding a scenario is one `scenarios.py` function plus one table row; (3) a coverage report of catalogue scenarios simulated vs not, per system; (4) add more scenarios, prioritising the ones that exercise different detector rules and agent patterns (low values, noise bursts, multi-sensor, utilities and safety). Decide whether utilities and safety get agents or are folded into existing ones.
