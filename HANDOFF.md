@@ -24,7 +24,8 @@ Only the diagnosis step uses an LLM. Persistence ("abnormal for 2 min") avoids f
 - M2 Detector (threshold, rate of change, flatline, persistence; no false alarms on 24 h of normal data): DONE
 - M3 Water agent (RAG runbooks + LLM diagnosis; tests use a fake LLM): DONE
 - M4 All agents + router: DONE
-- M5 End-to-end tests over the catalogue (one test per catalogue ID; 10 simulated and passing, 93 skipped with a reason): DONE for the framework, coverage still 10/103
+- M5 End-to-end tests over the catalogue (one test per catalogue ID; 12 simulated and passing, 91 skipped with a reason): DONE for the framework, coverage 12/103
+- M5+ Live operation (dispatcher, parallel runner, grouping, cross-system, report store and approval page, real LLM connectors): DONE
 - M6 Real-data readiness: data source is swappable; thresholds marked "to tune"
 
 Test layers: (A) detector tests, plain code; (B) agent tests with a fake LLM; (C) a few end-to-end tests with the real LLM.
@@ -85,15 +86,27 @@ Full chain now works on the simulator: sensors -> detector -> router -> agent ->
 - MON-02 ground-truth problem renamed to "Sensor value stuck / out of range" to match the catalogue exactly.
 - Whole suite: 197 passed, 93 skipped.
 
-## Coverage (10 of 103 simulated)
-Water 3/12, Electricity 2/13, Temperature 2/10, Machinery 2/12, Monitoring 1/8, all other systems 0 (Compressed Air, HVAC, Boiler & Steam, Gas & Fuel, Fire & Safety, Wastewater, Cross-System).
+## What was built after M5 ("live operation")
+- `agents/dispatcher.py`: `Dispatcher(router, wait_s=180, gap_s=1800, runner=None, store=None)`. Critical alerts go to the agent at once. Others wait 180 s and are grouped per (system, asset). Later alerts on an already-reported incident give an "update" with the same incident id. A power incident holds non-critical hand-overs up to 300 s so cross-system merging can happen (PWR-01's initial report now arrives at about +320 s, not +200 s). `agents/pipeline.py: run_live()` drives it from a reading stream.
+- `agents/runner.py`: `PriorityRunner(workers=4)`: parallel agents, critical jobs jump the queue, a running job is never interrupted.
+- `agents/correlation.py` + `agents/cross_system_agent.py` + runbooks in `agents/runbooks/cross_system/`: 3 or more systems failing within 300 s of a power incident become ONE "cross-system" incident with a timeline. Scenarios PWR-03 (feeder outage) and XSY-01 added.
+- `agents/monitoring_agent.py` + `monitoring_config.py`: frozen sensors always start in monitoring; a neighbour check (are neighbours still moving?) gives sensor_fault / common_cause / unknown. This RESOLVES the earlier stuck-sensor routing decision.
+- Detector alerts now carry `severity` (oven high limits and feeder-low are critical).
+- `agents/report_store.py` (SQLite, versions per incident, approve/reject once), `agents/report_view.py` (HTML-escaped page), `scripts/serve_reports.py` (127.0.0.1 only, Approve/Reject forms).
+- Report location is always the code's; if the LLM names a different place `Report.warnings` records it.
+- LLM connectors, all `complete(prompt) -> str`: `agents/open_llm.py` (`OpenLLM`: any OpenAI-compatible server; presets `.groq()` (GROQ_API_KEY, default model `openai/gpt-oss-120b`, verified live) and `.grok()` (xAI, XAI_API_KEY, NOT verified live), default is local Ollama) and `agents/anthropic_llm.py` (Claude, stub-tested only, never run live). Keys come from the environment or a git-ignored `.env` (`agents/env.py`, template `.env.example`); never in code.
+- `scripts/run_demo.py <scenario> --llm fake|open|groq|grok|real`: runs the whole live chain and saves reports. Verified live with Groq on WTR-01 and XSY-01: correct location and sensible steps.
+- Whole suite: 315 passed, 92 skipped (91 unsimulated scenarios plus 1 live Claude test needing a key).
+
+## Coverage (12 of 103 simulated)
+Water 3/12, Electricity 3/13, Cross-System 1/?, Temperature 2/10, Machinery 2/12, Monitoring 1/8, all other systems 0 (Compressed Air, HVAC, Boiler & Steam, Gas & Fuel, Fire & Safety, Wastewater, Cross-System).
 Likely blockers for the other 93 (heuristic): 42 need more numeric sensors, 38 need on/off or status signals (pump running, breaker open, alarm active), 8 need non-sensor data (heartbeat, logs, registers), 5 need cross-system correlation. 12 of the 15 still-missing CRITICAL scenarios need status signals.
 
 ## Status and open items
-- M1 to M5 are committed on main.
-- DECISION NEEDED: three catalogue rows are all "stuck sensor" (WTR-12 flow meter fault, TMP-10 temperature sensor drift/fault, MON-02) and the catalogue assigns them to three different agents. The router currently sends EVERY frozen sensor to the monitoring agent (`routing_system()` in `agents/incident.py`). Decide whether WTR-12 / TMP-10 should go to their own system's agent instead.
+- M1 to M5 and the live-operation work are committed on main.
+- Stuck-sensor routing is decided: frozen sensors go to monitoring, whose neighbour check decides the wording. The catalogue still lists other agents for WTR-12 / TMP-10.
 - Catalogue detection rules differ from ours; all are marked "calibrate". Examples: MON-02 says variance 0 for 30 min (ours alerts after 5 min); PWR-01 says kW > 130% of 15-min rolling average (ours is a fixed limit of 230 plus a rate rule); MCH-08 says vibration up 20% per week (ours uses a limit of 4.5). Align when engineers review.
-- Undecided: LLM provider and API key. Needed for a real run and for layer C tests (real LLM, a few scenarios). Write one class with `complete(prompt)`.
+- LLM provider is the user's choice (they use Groq's free tier). Layer C tests (real-LLM answer quality over many scenarios) are NOT written; only 2 scenarios were checked by eye. Small open models may break the JSON format; the agent then falls back to a code-only report.
 - No Utilities or Safety agents yet (24 and 13 catalogue scenarios); the router has no entry for them, so those incidents would get a flagged "no agent" report.
 - The simulator only makes numeric sensor values. It cannot yet produce status/boolean signals, missing-data (heartbeat) signals or cross-system events.
 - RAG is plain word matching; ties are decided by file order, so runbook wording matters. Embeddings would be sturdier. It also returns the top 2 even if the 2nd is only loosely related.
@@ -102,4 +115,4 @@ Likely blockers for the other 93 (heuristic): 42 need more numeric sensors, 38 n
 - `docs/project-overview.html` explains the project for newcomers; keep its roadmap statuses current.
 
 ## Next step
-Grow coverage, biggest unlock first: (1) teach the simulator STATUS signals (on/off, open/closed, alarm active, mode) and MISSING-DATA / heartbeat signals, with detector rules for them (state change without command, no data for N minutes). That unlocks most of the 38 + 8 pending scenarios, including most critical ones (PWR-03, PWR-09, GAS-01, FIR-01 ...). (2) Add Utilities and Safety agents with runbooks and register them in `build_router`. (3) Add scenarios in batches, one catalogue system at a time, one row each in `tests/expectations.py`; watch the skip count fall (`pytest -q`). (4) Cross-system scenarios (XSY-*) last: they need the router to correlate incidents across systems. Resolve the stuck-sensor routing decision above first. Then M6 (real-data readiness) and picking the LLM provider.
+Grow coverage, biggest unlock first: (0) Write layer C tests with a real LLM and measure quality across all simulated scenarios. (1) teach the simulator STATUS signals (on/off, open/closed, alarm active, mode) and MISSING-DATA / heartbeat signals, with detector rules for them (state change without command, no data for N minutes). That unlocks most of the 38 + 8 pending scenarios, including most critical ones (PWR-03, PWR-09, GAS-01, FIR-01 ...). (2) Add Utilities and Safety agents with runbooks and register them in `build_router`. (3) Add scenarios in batches, one catalogue system at a time, one row each in `tests/expectations.py`; watch the skip count fall (`pytest -q`). (4) More cross-system patterns beyond XSY-01. Then M6 (real-data readiness) and picking the LLM provider.

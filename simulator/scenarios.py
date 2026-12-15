@@ -99,10 +99,31 @@ def _pwr_02(t):
                  location="Feeder 2 (body shop)", root_cause="Too much connected equipment or phase imbalance on feeder 2"))
 
 
+def _pwr_03(t):
+    """Feeder 2 loses supply: power drops to zero and stays there."""
+    return ([Fault("set_value", "PWR-FEEDER2-KW", t, params={"value": 0.0})],
+            dict(system="electricity", problem="Power outage / grid failure",
+                 location="Feeder 2 (body shop)", root_cause="Grid failure or main breaker trip on feeder 2"))
+
+
+def _xsy_01(t):
+    """A power failure ALSO stops the water pumps and the oven burners: three systems alarm."""
+    faults = [Fault("set_value", "PWR-FEEDER2-KW", t, params={"value": 0.0}),
+              Fault("set_value", "WTR-L3-FLOW", t, params={"value": 0.0})]
+    faults += [Fault("set_value", sid, t, params={"value": 0.1})
+               for sid in ("WTR-L3-P1", "WTR-L3-P2", "WTR-L3-P3", "WTR-L3-P4")]
+    faults += [Fault("drift", z, t, params={"delta": -40.0, "ramp_s": 120})
+               for z in ("TMP-OVEN-Z1", "TMP-OVEN-Z2")]
+    return faults, dict(system="cross-system", problem="Power failure causing multi-system alarms",
+                        location="Multiple systems (earliest event: Feeder 2 (body shop))",
+                        root_cause="Power failure on feeder 2 stopping the water pumps and oven burners")
+
+
 SCENARIOS = {"WTR-01": _wtr_01, "WTR-03": _wtr_03, "WTR-05": _wtr_05,
-             "PWR-01": _pwr_01, "PWR-02": _pwr_02,
+             "PWR-01": _pwr_01, "PWR-02": _pwr_02, "PWR-03": _pwr_03,
              "TMP-01": _tmp_01, "TMP-02": _tmp_02,
-             "MCH-01": _mch_01, "MCH-08": _mch_08, "MON-02": _mon_02}
+             "MCH-01": _mch_01, "MCH-08": _mch_08, "MON-02": _mon_02,
+             "XSY-01": _xsy_01}
 
 
 def run_normal(seed: int = 0, start: datetime = DEFAULT_START,

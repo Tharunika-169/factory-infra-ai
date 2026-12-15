@@ -1,0 +1,61 @@
+"""A free, open-source LLM behind the same interface: complete(prompt) -> text.
+
+Talks to any server that speaks the common "OpenAI-compatible" chat API. That includes:
+  - Ollama (runs open models such as Llama or Qwen on YOUR machine: free, no key,
+    and the incident data never leaves the computer)  <- the default
+  - free hosted tiers (Groq, OpenRouter, ...): set the three variables below.
+
+Settings come from the environment (nothing secret is ever in the code):
+    FACTORY_LLM_BASE_URL   default http://localhost:11434/v1   (Ollama)
+    FACTORY_LLM_MODEL      default llama3.1
+    FACTORY_LLM_API_KEY    only for hosted services; Ollama needs none
+
+Uses only the standard library, so there is nothing extra to install.
+"""
+import json
+import os
+import urllib.error
+import urllib.request
+
+DEFAULT_BASE_URL = "http://localhost:11434/v1"
+DEFAULT_MODEL = "llama3.1"
+
+
+class OpenLLM:
+    def __init__(self, model: str | None = None, base_url: str | None = None,
+                 api_key: str | None = None, timeout_s: float = 120, opener=None):
+        env = os.environ.get
+        self.model = model or env("FACTORY_LLM_MODEL", DEFAULT_MODEL)
+        self.base_url = (base_url or env("FACTORY_LLM_BASE_URL", DEFAULT_BASE_URL)).rstrip("/")
+        self.api_key = api_key if api_key is not None else env("FACTORY_LLM_API_KEY", "")
+        self.timeout_s = timeout_s
+        self._open = opener or urllib.request.urlopen
+
+    def complete(self, prompt: str) -> str:
+        body = json.dumps({"model": self.model, "temperature": 0,
+                           "messages": [{"role": "user", "content": prompt}]}).encode()
+        headers = {"Content-Type": "application/json", "User-Agent": "factory-infra-ai/1.0"}
+        if self.api_key:
+            headers["Authorization"] = f"Bearer {self.api_key}"
+        request = urllib.request.Request(f"{self.base_url}/chat/completions", body, headers)
+        try:
+            with self._open(request, timeout=self.timeout_s) as response:
+                data = json.loads(response.read())
+        except urllib.error.HTTPError as err:       # show the server's own explanation
+            detail = err.read().decode(errors="replace")[:300]
+            raise RuntimeError(f"HTTP {err.code} from {self.base_url}: {detail}") from None
+        return data["choices"][0]["message"].get("content") or ""
+
+    @classmethod
+    def grok(cls, model: str | None = None, **kw) -> "OpenLLM":
+        """xAI's Grok. The key is read from XAI_API_KEY (never from the code)."""
+        return cls(model=model or os.environ.get("FACTORY_LLM_MODEL", "grok-4"),
+                   base_url="https://api.x.ai/v1",
+                   api_key=os.environ.get("XAI_API_KEY", ""), **kw)
+
+    @classmethod
+    def groq(cls, model: str | None = None, **kw) -> "OpenLLM":
+        """Groq (free tier, runs open models). The key is read from GROQ_API_KEY."""
+        return cls(model=model or os.environ.get("FACTORY_LLM_MODEL", "openai/gpt-oss-120b"),
+                   base_url="https://api.groq.com/openai/v1",
+                   api_key=os.environ.get("GROQ_API_KEY", ""), **kw)

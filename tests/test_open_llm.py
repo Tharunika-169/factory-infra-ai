@@ -1,0 +1,63 @@
+import io
+import json
+
+from agents.open_llm import OpenLLM
+
+
+class Reply(io.BytesIO):
+    def __enter__(self): return self
+    def __exit__(self, *a): return False
+
+
+def fake_opener(text, seen):
+    def opener(request, timeout):
+        seen.append((request, timeout))
+        return Reply(json.dumps({"choices": [{"message": {"content": text}}]}).encode())
+    return opener
+
+
+def test_sends_a_chat_request_and_returns_the_text():
+    seen = []
+    llm = OpenLLM(model="m", base_url="http://x/v1/", api_key="", opener=fake_opener("hello", seen))
+    assert llm.complete("hi") == "hello"
+    req = seen[0][0]
+    assert req.full_url == "http://x/v1/chat/completions"
+    body = json.loads(req.data)
+    assert body["model"] == "m" and body["messages"] == [{"role": "user", "content": "hi"}]
+    assert not req.has_header("Authorization")          # local Ollama needs no key
+
+
+def test_key_is_sent_only_when_given_and_comes_from_the_environment(monkeypatch):
+    monkeypatch.setenv("FACTORY_LLM_API_KEY", "secret")
+    monkeypatch.setenv("FACTORY_LLM_MODEL", "free-model")
+    seen = []
+    llm = OpenLLM(opener=fake_opener("ok", seen))
+    llm.complete("x")
+    assert seen[0][0].get_header("Authorization") == "Bearer secret" and llm.model == "free-model"
+
+
+def test_empty_content_becomes_empty_string():
+    llm = OpenLLM(opener=fake_opener(None, []))
+    assert llm.complete("x") == ""
+
+
+def test_grok_preset_uses_xai_endpoint_and_key_from_environment(monkeypatch):
+    monkeypatch.setenv("XAI_API_KEY", "k")
+    monkeypatch.delenv("FACTORY_LLM_MODEL", raising=False)
+    seen = []
+    from agents.open_llm import OpenLLM as L
+    llm = L.grok(opener=fake_opener("ok", seen))
+    llm.complete("x")
+    req = seen[0][0]
+    assert req.full_url == "https://api.x.ai/v1/chat/completions"
+    assert req.get_header("Authorization") == "Bearer k"
+
+
+def test_groq_preset_uses_groq_endpoint_and_key(monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "g")
+    monkeypatch.delenv("FACTORY_LLM_MODEL", raising=False)
+    seen = []
+    from agents.open_llm import OpenLLM as L
+    L.groq(opener=fake_opener("ok", seen)).complete("x")
+    assert seen[0][0].full_url == "https://api.groq.com/openai/v1/chat/completions"
+    assert seen[0][0].get_header("Authorization") == "Bearer g"

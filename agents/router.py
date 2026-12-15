@@ -8,9 +8,12 @@ Report (flagged llm_ok=False) so one broken agent never hides the other incident
 from pathlib import Path
 
 from agents.base import BaseAgent
+from agents.correlation import correlate
+from agents.cross_system_agent import CrossSystemAgent
 from agents.data_source import DataSource
 from agents.incident import Incident, group_alerts
 from agents.llm import LLM
+from agents.monitoring_agent import MonitoringAgent
 from agents.rag import RunbookStore
 from agents.report import Report
 from agents.sensor_agent import SensorAgent
@@ -25,7 +28,7 @@ class Router:
         self.agents = agents
 
     def handle(self, alerts: list[Alert]) -> list[Report]:
-        return [self.handle_incident(i) for i in group_alerts(alerts)]
+        return [self.handle_incident(i) for i in correlate(group_alerts(alerts))]
 
     def handle_incident(self, incident: Incident) -> Report:
         agent = self.agents.get(incident.system)
@@ -56,6 +59,6 @@ def build_router(llm: LLM, source: DataSource, runbook_root: Path = RUNBOOK_ROOT
         "electricity": SensorAgent("electricity", "electrical-systems expert", llm, source, books("electricity")),
         "temperature": SensorAgent("temperature", "process-heating expert", llm, source, books("temperature")),
         "machinery": SensorAgent("machinery", "machinery-reliability expert", llm, source, books("machinery")),
-        "monitoring": SensorAgent("monitoring", "instrumentation expert", llm, source, books("monitoring"),
-                                  location_suffix=" sensor"),
+        "monitoring": MonitoringAgent(llm, source, books("monitoring")),
+        "cross-system": CrossSystemAgent(llm, source, books("cross_system")),
     })

@@ -94,7 +94,7 @@ class Detector:
             alert_id=f"ALT-{self._count:04d}", raised_at=ts, started_at=st.true_since,
             system=r.system, sensor_id=r.sensor_id, location=r.location, metric=r.metric,
             unit=r.unit, rule=rule.kind, value=r.value, limit=rule.limit,
-            message=f"{r.location}: {what}")
+            message=f"{r.location}: {what}", severity=rule.severity)
 
 
 def detect(readings: Iterable[Reading], rules: list[Rule] | None = None) -> list[Alert]:

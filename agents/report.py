@@ -14,6 +14,7 @@ class Report:
     runbooks_used: tuple[str, ...]
     llm_ok: bool = True                  # False = LLM failed, report is code-only
     needs_approval: bool = True          # the AI never acts on its own
+    warnings: tuple[str, ...] = ()       # e.g. the LLM disagreed with the code's location
 
     def to_dict(self) -> dict:
         return asdict(self)

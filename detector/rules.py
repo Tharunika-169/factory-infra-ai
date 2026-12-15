@@ -24,10 +24,11 @@ class Rule:
     window_s: int = 0
     persist_s: int = THRESHOLD_PERSIST_S
     clear_s: int = CLEAR_S
+    severity: str = "high"   # EXAMPLE, from the catalogue; 'critical' skips the dispatcher's wait
 
 
-def _high(sid, limit): return Rule(sid, "high", limit)
-def _low(sid, limit): return Rule(sid, "low", limit)
+def _high(sid, limit, severity="high"): return Rule(sid, "high", limit, severity=severity)
+def _low(sid, limit, severity="high"): return Rule(sid, "low", limit, severity=severity)
 def _rate(sid, limit): return Rule(sid, "rate", limit, window_s=30, persist_s=RATE_PERSIST_S)
 def _flat(sid): return Rule(sid, "flatline", window_s=FLATLINE_WINDOW_S, persist_s=0)
 
@@ -43,8 +44,9 @@ def default_rules() -> list[Rule]:
         _rate("WTR-L3-FLOW", 15.0),
         # electricity
         _high("PWR-FEEDER2-KW", 230.0), _rate("PWR-FEEDER2-KW", 40.0),
+        _low("PWR-FEEDER2-KW", 18.0, "critical"),   # PWR-03 outage is Critical
         # paint oven
-        _high("TMP-OVEN-Z1", 190.0), _high("TMP-OVEN-Z2", 195.0),
+        _high("TMP-OVEN-Z1", 190.0, "critical"), _high("TMP-OVEN-Z2", 195.0, "critical"),  # TMP-01 is Critical
         _low("TMP-OVEN-Z1", 160.0), _low("TMP-OVEN-Z2", 165.0),
         # machinery
         _high("MCH-PRESS1-VIB", 4.5), _rate("MCH-PRESS1-VIB", 2.0),

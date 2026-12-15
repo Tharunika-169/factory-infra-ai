@@ -14,9 +14,10 @@ _M = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 
 # catalogue ID prefix -> (our system name, the agent name the catalogue uses)
 PREFIX_SYSTEM = {"WTR": "water", "PWR": "electricity", "TMP": "temperature",
-                 "MCH": "machinery", "MON": "monitoring"}
+                 "MCH": "machinery", "MON": "monitoring", "XSY": "cross-system"}
 SYSTEM_AGENT = {"water": "Water Agent", "electricity": "Power Agent", "temperature": "Temperature Agent",
-                "machinery": "Machine Agent", "monitoring": "Monitoring Agent"}
+                "machinery": "Machine Agent", "monitoring": "Monitoring Agent",
+                "cross-system": "Orchestrator / Router"}
 
 
 @dataclass(frozen=True)

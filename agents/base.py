@@ -48,11 +48,15 @@ class BaseAgent:
                           recommended_steps=tuple(f"Follow runbook: {t}" for t in titles)
                                             or ("Inspect the location manually",),
                           evidence=analysis.evidence, runbooks_used=titles, llm_ok=False)
+        warnings = ()
+        if _norm(str(answer["location"])) != _norm(analysis.location):
+            warnings = (f"LLM said the location is '{answer['location']}' but the code found "
+                        f"'{analysis.location}'. The code's location is shown.",)
         return Report(incident.incident_id, self.system,
-                      problem=str(answer["problem"]), location=str(answer["location"]),
+                      problem=str(answer["problem"]), location=analysis.location,   # code is authoritative
                       root_cause=str(answer["root_cause"]),
                       recommended_steps=tuple(str(s) for s in answer["recommended_steps"]),
-                      evidence=analysis.evidence, runbooks_used=titles)
+                      evidence=analysis.evidence, runbooks_used=titles, warnings=warnings)
 
     def _prompt(self, analysis: Analysis, books) -> str:
         docs = "\n\n".join(f"--- Runbook: {b.title} ---\n{b.text}" for b in books) or "(no runbook matched)"
@@ -71,6 +75,10 @@ class BaseAgent:
             if data is not None:
                 return data
         return None
+
+
+def _norm(text: str) -> str:
+    return " ".join(text.lower().split())
 
 
 _KEYS = {"problem", "location", "root_cause", "recommended_steps"}

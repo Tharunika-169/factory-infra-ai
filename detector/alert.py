@@ -17,6 +17,7 @@ class Alert:
     value: float            # latest reading
     limit: float | None     # the limit that was crossed (None for flatline)
     message: str
+    severity: str = "high"   # critical | high | medium | low (catalogue levels)
 
     def to_dict(self) -> dict:
         d = asdict(self)
