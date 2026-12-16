@@ -59,11 +59,20 @@ def render_page(rows: list[dict], token: str = "", static: bool = False, system:
 
 
 def render_detail(r: dict, token: str = "", user: str = "", can_approve: bool = True,
-                  flash: tuple[str, str] | None = None) -> str:
+                  flash: tuple[str, str] | None = None, versions: list[dict] | None = None) -> str:
     note = f'<div class="flash {flash[0]}">{e(flash[1])}</div>' if flash else ""
     crumbs = (f'<p class="crumbs"><a href="{e(link("/", token))}">Dashboard</a> / '
               f'<a href="{e(link("/reports", token, system=r["system"]))}">{e(r["system"])}</a> / report {r["id"]}</p>')
-    return page(f'Report {r["id"]}', f'{crumbs}{note}{_body(r, token, False, user, can_approve, True)}', "reports", token, user)
+    newer = [v for v in (versions or []) if v["id"] > r["id"]]
+    warn = (f'<div class="flash err">A newer version of this incident exists: '
+            f'<a href="{e(link("/report", token, id=newer[0]["id"]))}">open report {newer[0]["id"]}</a>.</div>') if newer else ""
+    history = "".join(f'<tr><td><a href="{e(link("/report", token, id=v["id"]))}">#{v["id"]}</a></td><td>v{v["version"]}</td>'
+                      f'<td>{e(v["reason"])}</td><td><span class="chip {e(v["status"])}">{e(v["status"])}</span></td>'
+                      f'<td>{e(v["created_at"][:19].replace("T", " "))}</td></tr>' for v in (versions or []) if len(versions or []) > 1)
+    history = (f'<h2>All versions of this incident</h2><table><tr><th>Report</th><th>Version</th><th>Reason</th><th>Status</th>'
+               f'<th>Created</th></tr>{history}</table>') if history else ""
+    return page(f'Report {r["id"]}', f'{crumbs}{note}{warn}{_body(r, token, False, user, can_approve, True)}{history}',
+                "reports", token, user)
 
 
 def render_error(title: str, message: str, token: str = "", back: str = "/reports") -> str:

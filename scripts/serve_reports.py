@@ -70,17 +70,17 @@ def make_server(store: ReportStore, port: int = 8765, token: str = "", users: Us
                                        'Open the address with <code>?token=YOUR_TOKEN</code> at the end.</div>'), 403)
             name, can_approve = person
             if url.path in ("/", "/dashboard"):
-                return self._send(render_dashboard(store.list(), store.runs(30), health(), tok, user=name))
+                return self._send(render_dashboard(store.latest(), store.runs(30), health(), tok, user=name))
             if url.path == "/reports":
                 flash = ("ok", q["ok"]) if q.get("ok") else None
-                return self._send(render_page(store.list(), tok, system=q.get("system", ""), status=q.get("status", ""),
+                return self._send(render_page(store.latest(), tok, system=q.get("system", ""), status=q.get("status", ""),
                                               user=name, can_approve=can_approve, flash=flash))
             if url.path == "/report":
                 row = store.get(int(q["id"])) if q.get("id", "").isdigit() else None
                 if row is None:
                     return self._fail(404, "Report not found", "There is no report with that number.", tok)
                 flash = ("ok", q["ok"]) if q.get("ok") else ("err", q["err"]) if q.get("err") else None
-                return self._send(render_detail(row, tok, name, can_approve, flash))
+                return self._send(render_detail(row, tok, name, can_approve, flash, store.versions(row["incident_id"])))
             if url.path == "/files":
                 items = sorted(p.name for p in docs.glob("*.html")) if docs.exists() else []
                 rows = "".join(f'<tr><td><a href="{e(link("/files/" + n, tok))}">{e(n)}</a></td></tr>' for n in items)

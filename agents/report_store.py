@@ -117,6 +117,19 @@ class ReportStore:
         found.sort(key=lambda d: d["location"] != location)       # stable: newest first inside each group
         return found[:limit]
 
+    def latest(self) -> "list[dict]":
+        """Only the newest version of every incident (an incident gets a new version when an update arrives).
+        This is what the dashboard and the report list show: one line per incident, never six."""
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT * FROM reports WHERE id IN (SELECT MAX(id) FROM reports GROUP BY incident_id) ORDER BY id DESC").fetchall()
+        return [_row(r) for r in rows]
+
+    def versions(self, incident_id: str) -> "list[dict]":
+        with self._lock:
+            rows = self._db.execute("SELECT * FROM reports WHERE incident_id=? ORDER BY id DESC", (incident_id,)).fetchall()
+        return [_row(r) for r in rows]
+
     def decide(self, report_id: int, decision: str, by: str, note: str = "") -> None:
         """The engineer approves or rejects. A decision can be made once."""
         if decision not in ("approved", "rejected"):
@@ -127,10 +140,17 @@ class ReportStore:
             row = self._db.execute("SELECT status FROM reports WHERE id=?", (report_id,)).fetchone()
             if row is None:
                 raise KeyError(f"no report {report_id}")
+            if row["status"] == "superseded":
+                raise ValueError(f"report {report_id} was covered by a later decision on the same incident")
             if row["status"] != "pending":
                 raise ValueError(f"report {report_id} was already {row['status']}")
+            stamp = datetime.now(timezone.utc).isoformat()
             self._db.execute("UPDATE reports SET status=?, decided_by=?, decided_at=?, note=? WHERE id=?",
-                             (decision, by.strip(), datetime.now(timezone.utc).isoformat(), note, report_id))
+                             (decision, by.strip(), stamp, note, report_id))
+            # older, still-undecided versions of the SAME incident are covered by this decision
+            self._db.execute("UPDATE reports SET status='superseded', decided_by=?, decided_at=?, note=? "
+                             "WHERE incident_id=(SELECT incident_id FROM reports WHERE id=?) AND id<? AND status='pending'",
+                             (by.strip(), stamp, f"covered by the decision on report {report_id}", report_id, report_id))
             self._db.commit()
 
 
