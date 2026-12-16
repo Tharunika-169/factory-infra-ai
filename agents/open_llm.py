@@ -88,3 +88,10 @@ class OpenLLM:
         """Ollama on this computer: free, no key, no daily limit, data never leaves the machine."""
         return cls(model=model or os.environ.get("FACTORY_LLM_MODEL", "llama3.1"),
                    base_url="http://localhost:11434/v1", api_key="", **kw)
+
+    @classmethod
+    def ollama_cloud(cls, model: str | None = None, **kw) -> "OpenLLM":
+        """Ollama's hosted service (nothing to download). Key from OLLAMA_API_KEY (ollama.com > Settings > Keys)."""
+        return cls(model=model or os.environ.get("FACTORY_LLM_MODEL", "gpt-oss:120b"),
+                   base_url="https://ollama.com/v1",
+                   api_key=os.environ.get("OLLAMA_API_KEY", ""), **kw)
