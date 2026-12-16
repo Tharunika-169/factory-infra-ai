@@ -68,3 +68,23 @@ class OpenLLM:
         return cls(model=model or os.environ.get("FACTORY_LLM_MODEL", "openai/gpt-oss-120b"),
                    base_url="https://api.groq.com/openai/v1",
                    api_key=os.environ.get("GROQ_API_KEY", ""), **kw)
+
+    @classmethod
+    def gemini(cls, model: str | None = None, **kw) -> "OpenLLM":
+        """Google Gemini (free tier via AI Studio). Key from GEMINI_API_KEY."""
+        return cls(model=model or os.environ.get("FACTORY_LLM_MODEL", "gemini-2.5-flash"),
+                   base_url="https://generativelanguage.googleapis.com/v1beta/openai",
+                   api_key=os.environ.get("GEMINI_API_KEY", ""), **kw)
+
+    @classmethod
+    def openrouter(cls, model: str | None = None, **kw) -> "OpenLLM":
+        """OpenRouter (many models, some free: names ending in ':free'). Key from OPENROUTER_API_KEY."""
+        return cls(model=model or os.environ.get("FACTORY_LLM_MODEL", "openai/gpt-oss-120b:free"),
+                   base_url="https://openrouter.ai/api/v1",
+                   api_key=os.environ.get("OPENROUTER_API_KEY", ""), **kw)
+
+    @classmethod
+    def ollama(cls, model: str | None = None, **kw) -> "OpenLLM":
+        """Ollama on this computer: free, no key, no daily limit, data never leaves the machine."""
+        return cls(model=model or os.environ.get("FACTORY_LLM_MODEL", "llama3.1"),
+                   base_url="http://localhost:11434/v1", api_key="", **kw)

@@ -2,6 +2,8 @@
 
   python -m scripts.run_demo WTR-01                 # fake LLM (free, no key)
   python -m scripts.run_demo WTR-01 --llm open      # free open-source model (Ollama by default)
+  python -m scripts.run_demo WTR-01 --realistic     # add real-sensor roughness (glitches, drifting noise)
+  python -m scripts.run_demo WTR-01 --llm gemini    # or ollama | openrouter | groq (keys in .env)
   python -m scripts.run_demo WTR-01 --llm real      # real Claude (needs ANTHROPIC_API_KEY)
   python -m scripts.serve_reports                   # then look at them in the browser
 """
@@ -24,6 +26,7 @@ def main() -> None:
     ap.add_argument("scenario", choices=sorted(SCENARIOS))
     ap.add_argument("--llm", choices=CHOICES, default="fake")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--realistic", action="store_true", help="roughen the data like a real sensor feed")
     ap.add_argument("--db", default="data/reports.db")
     args = ap.parse_args()
     load_env()                      # reads keys from the .env file, if there is one
@@ -32,10 +35,15 @@ def main() -> None:
     print(f"Using {description}")
 
     run = run_scenario(args.scenario, seed=args.seed)
+    readings = run.readings
+    if args.realistic:
+        from simulator.factory import build_factory
+        from simulator.realism import roughen
+        readings = roughen(readings, build_factory(), seed=args.seed)
     store = ReportStore(args.db)
     with PriorityRunner(workers=4) as runner:
-        dispatcher = Dispatcher(build_router(llm, ListDataSource(run.readings)), runner=runner, store=store)
-        dispatches = run_live(run.readings, Detector(), dispatcher)
+        dispatcher = Dispatcher(build_router(llm, ListDataSource(readings)), runner=runner, store=store)
+        dispatches = run_live(readings, Detector(), dispatcher)
         for d in dispatches:
             r = d.report
             print(f"\n[{d.at:%H:%M:%S}] {d.reason.upper()} -> {r.system}: {r.problem}")

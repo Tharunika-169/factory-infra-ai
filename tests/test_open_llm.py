@@ -83,3 +83,13 @@ def test_a_busy_server_is_retried_and_a_real_error_is_explained():
     import pytest
     with pytest.raises(RuntimeError, match="bad model"):
         OpenLLM(model="m", base_url="http://x", api_key="", opener=broken, sleep=lambda s: None).complete("hi")
+
+
+def test_other_presets_use_their_own_endpoint_and_key(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "g"); monkeypatch.setenv("OPENROUTER_API_KEY", "o")
+    monkeypatch.delenv("FACTORY_LLM_MODEL", raising=False)
+    for make, host, key in ((OpenLLM.gemini, "generativelanguage.googleapis.com", "Bearer g"),
+                            (OpenLLM.openrouter, "openrouter.ai", "Bearer o"), (OpenLLM.ollama, "localhost:11434", None)):
+        seen = []
+        make(opener=fake_opener("ok", seen)).complete("x")
+        assert host in seen[0][0].full_url and seen[0][0].get_header("Authorization") == key

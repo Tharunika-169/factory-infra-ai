@@ -1,16 +1,17 @@
 """One place that turns a name (fake | open | groq | grok | real) into an LLM object."""
 from agents.llm import FakeLLM
 
-CHOICES = ["fake", "open", "groq", "grok", "real"]
+CHOICES = ["fake", "open", "ollama", "gemini", "openrouter", "groq", "grok", "real"]
 
 
 def make_llm(name: str):
     if name == "fake":
         from tests.fakes import diagnose_generic
         return FakeLLM(diagnose_generic), "the FAKE LLM (it copies from the prompt)"
-    if name in ("open", "groq", "grok"):
+    if name in ("open", "ollama", "gemini", "openrouter", "groq", "grok"):
         from agents.open_llm import OpenLLM
-        llm = {"open": OpenLLM, "groq": OpenLLM.groq, "grok": OpenLLM.grok}[name]()
+        llm = {"open": OpenLLM, "ollama": OpenLLM.ollama, "gemini": OpenLLM.gemini,
+               "openrouter": OpenLLM.openrouter, "groq": OpenLLM.groq, "grok": OpenLLM.grok}[name]()
         return llm, f"{name}: {llm.model} at {llm.base_url}"
     if name == "real":
         from agents.anthropic_llm import AnthropicLLM
