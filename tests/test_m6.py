@@ -206,7 +206,7 @@ def test_report_page_needs_the_token_when_one_is_set():
         with pytest.raises(urllib.error.HTTPError) as e:
             urllib.request.urlopen(base + "/")
         assert e.value.code == 403
-        assert "Approve" in urllib.request.urlopen(base + "/?token=s3cret").read().decode()
+        assert "Approve" in urllib.request.urlopen(base + "/reports?token=s3cret").read().decode()
         data = urllib.parse.urlencode({"id": rid, "decision": "approved", "by": "A"}).encode()
         with pytest.raises(urllib.error.HTTPError):                      # no token: refused
             urllib.request.urlopen(urllib.request.Request(base + "/decide", data=data))
