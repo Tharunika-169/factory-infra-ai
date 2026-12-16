@@ -25,7 +25,7 @@ def _card(r: dict, token: str = "") -> str:
                f" {e(r['note'] or '')}</p>") if r["status"] != "pending" else (
         f'<form method=post action=/decide><input type=hidden name=id value="{r["id"]}">'
         f'<input type=hidden name=token value="{e(token)}">'
-        '<input name=by placeholder="your name" required> <input name=note placeholder="note (optional)">'
+        '<input name=by placeholder="your name (if not signed in)"> <input name=note placeholder="note (optional)">'
         '<button name=decision value=approved>Approve</button> '
         '<button name=decision value=rejected>Reject</button></form>')
     return (f'<div class=card><span class="tag {e(r["status"])}">{e(r["status"])}</span>'

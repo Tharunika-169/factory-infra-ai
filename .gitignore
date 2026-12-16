@@ -6,3 +6,7 @@ data/generated/
 data/reports.db
 data/history.db
 data/real/
+data/users.json
+data/health.json
+data/notifications.log
+data/backups/

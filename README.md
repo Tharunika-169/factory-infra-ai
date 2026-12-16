@@ -7,14 +7,24 @@ and recommends next steps. Built on simulated data first; real data comes after 
 
     simulator -> detector -> router -> agents (live data + RAG + LLM) -> report
 
-## Milestones
+## Status
 
-- [x] M1  Fake factory simulator
-- [ ] M2  Detector (threshold, rate of change, persistence)
-- [ ] M3  Water agent (RAG runbooks + LLM diagnosis)
-- [ ] M4  All agents + router
-- [ ] M5  End-to-end tests for every catalogue scenario
-- [ ] M6  Real-data readiness
+M1-M6 are done (simulator, detector, agents, router, all 103 catalogue scenarios, live operation, real-data
+feed). Since then: public real data (docs/real_data_report.md), data-driven calibration, safety and
+operations features. Read HANDOFF.md first, then docs/project-overview.html.
+
+## What is where
+
+    simulator/     fake factory (+ realism.py: coloured noise, glitches) and realdata.py (public datasets)
+    detector/      rules (high, low, rate, flatline, nodata, diff, band, gate) and calibrate.py
+    agents/        dispatcher, router, specialist agents, RAG over runbooks/, guardrails, notify,
+                   resilient_llm (circuit breaker), health, users (roles), report_store (+memory, audit)
+    config/        rules.json, causal_links.json
+    scripts/       monitor, serve_reports, add_user, backup, fetch_real_data, real_eval, eval_llm ...
+    tests/         `make test` (1 minute, parallel)
+
+Keys never go in code: put GROQ_API_KEY (or another) in the git-ignored `.env` (template: `.env.example`).
+Notification settings (optional): NOTIFY_WEBHOOK_URL, NOTIFY_SMTP_HOST, NOTIFY_EMAIL_TO ...
 
 ## M1: simulator
 

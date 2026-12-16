@@ -12,7 +12,9 @@ from at least MIN_SYSTEMS different systems, power included, start within WINDOW
 merge them into a single 'cross-system' incident. Frozen-sensor (monitoring) incidents
 are left out: they are instrument problems, not plant systems.
 """
+import json
 from dataclasses import dataclass
+from pathlib import Path
 
 from agents.incident import Incident
 
@@ -30,11 +32,26 @@ class Pattern:
     gap_s: int = 900            # the effect must start within this long after the cause
 
 
-PATTERNS = (
-    Pattern("cooling failure -> machine overheating", ("TMP-CHL-",), ("MCH-MOTOR1-",)),
-    Pattern("compressed air loss -> line stop", ("AIR-HDR-",), ("MCH-LINE1-STATE",)),
-    Pattern("water quality -> paint defects", ("WTR-QUAL-",), ("QLT-PAINT-",)),
-)
+LINKS_FILE = Path(__file__).resolve().parent.parent / "config" / "causal_links.json"
+
+
+def load_patterns(path: Path = LINKS_FILE) -> tuple[Pattern, ...]:
+    """Known cause -> effect pairs live in config/causal_links.json, so process engineers can
+    add one without touching code: [{"name", "cause": [prefixes], "effect": [prefixes], "gap_s"}]."""
+    items = json.loads(Path(path).read_text())
+    if not isinstance(items, list):
+        raise ValueError("causal links file must hold a list")
+    out = []
+    for item in items:
+        missing = {"name", "cause", "effect"} - item.keys()
+        if missing or not item["cause"] or not item["effect"]:
+            raise ValueError(f"causal link needs name, cause and effect: {item}")
+        out.append(Pattern(item["name"], tuple(item["cause"]), tuple(item["effect"]),
+                           int(item.get("gap_s", 900))))
+    return tuple(out)
+
+
+PATTERNS = load_patterns()
 
 
 def _touches(incident: Incident, prefixes: tuple[str, ...]) -> bool:

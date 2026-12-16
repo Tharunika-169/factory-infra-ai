@@ -21,6 +21,11 @@ CREATE TABLE IF NOT EXISTS reports (
     status TEXT NOT NULL DEFAULT 'pending',
     decided_by TEXT, decided_at TEXT, note TEXT
 )"""
+_AUDIT = """
+CREATE TABLE IF NOT EXISTS audit (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, who TEXT NOT NULL,
+    action TEXT NOT NULL, report_id INTEGER, detail TEXT
+)"""
 _JSON = ("steps", "runbooks", "warnings")
 
 
@@ -31,6 +36,7 @@ class ReportStore:
         self._lock = threading.Lock()
         with self._lock:
             self._db.execute(_SCHEMA)
+            self._db.execute(_AUDIT)
             self._db.commit()
 
     def save(self, report: Report, reason: str = "initial", at: datetime | None = None) -> int:
@@ -61,6 +67,29 @@ class ReportStore:
         with self._lock:
             rows = self._db.execute(sql + " ORDER BY id DESC", args).fetchall()
         return [_row(r) for r in rows]
+
+    def log(self, who: str, action: str, report_id: int | None = None, detail: str = "") -> None:
+        """Audit trail: who did what, and when (decisions, refused attempts, logins)."""
+        with self._lock:
+            self._db.execute("INSERT INTO audit (at, who, action, report_id, detail) VALUES (?,?,?,?,?)",
+                             (datetime.now(timezone.utc).isoformat(), who, action, report_id, detail))
+            self._db.commit()
+
+    def audit(self, limit: int = 100) -> "list[dict]":
+        with self._lock:
+            rows = self._db.execute("SELECT * FROM audit ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+        return [dict(r) for r in rows]
+
+    def similar(self, system: str, location: str, limit: int = 3, exclude_incident: str = "") -> "list[dict]":
+        """Past reports an engineer already DECIDED on, for the same system, newest first.
+        Same location comes first. This is the plant's memory: the agent shows them to the LLM."""
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT * FROM reports WHERE system=? AND status != 'pending' AND incident_id != ?"
+                " ORDER BY id DESC LIMIT 200", (system, exclude_incident)).fetchall()
+        found = [_row(r) for r in rows]
+        found.sort(key=lambda d: d["location"] != location)       # stable: newest first inside each group
+        return found[:limit]
 
     def decide(self, report_id: int, decision: str, by: str, note: str = "") -> None:
         """The engineer approves or rejects. A decision can be made once."""

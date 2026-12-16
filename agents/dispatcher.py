@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from agents.correlation import XSY_WINDOW_S, correlate, link_patterns
+from agents.notify import report_message
 from agents.incident import DEFAULT_GAP_S, Incident, asset_of, routing_system
 from agents.report import Report
 from detector.alert import Alert
@@ -68,11 +69,12 @@ class _Open:
 
 class Dispatcher:
     def __init__(self, router, wait_s: int = DEFAULT_WAIT_S, gap_s: int = DEFAULT_GAP_S,
-                 runner=None, store=None):
+                 runner=None, store=None, notifier=None):
         """runner: a PriorityRunner to run agents in parallel (critical first).
-        store: a ReportStore that saves every finished report."""
+        store: a ReportStore that saves every finished report.
+        notifier: told about critical and cross-system reports (a failing notifier never breaks reporting)."""
         self.router, self.wait_s, self.gap_s = router, wait_s, gap_s
-        self.runner, self.store = runner, store
+        self.runner, self.store, self.notifier = runner, store, notifier
         self._open: dict[tuple[str, str], _Open] = {}
 
     # ---------- alerts in ----------
@@ -154,6 +156,12 @@ class Dispatcher:
             report = self.router.handle_incident(incident)
             if self.store is not None:
                 self.store.save(report, reason=reason, at=ts)
+            if self.notifier is not None and (reason in ("critical", "cross-system")
+                                              or any(a.severity == "critical" for a in incident.alerts)):
+                try:
+                    self.notifier.send(*report_message(report, reason))
+                except Exception:
+                    pass
             return report
 
         if self.runner is not None:

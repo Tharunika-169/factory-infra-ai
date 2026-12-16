@@ -56,6 +56,14 @@ class Router:
             return _unhandled(incident, f"Agent error: {type(e).__name__}: {e}")
 
 
+def attach_memory(router: "Router", store) -> None:
+    """Give every agent the ReportStore so past engineer decisions reach the LLM prompt."""
+    for agent in router.agents.values():
+        for a in (agent, getattr(agent, "line_agent", None), getattr(agent, "general_agent", None)):
+            if isinstance(a, BaseAgent):
+                a.memory = store
+
+
 def _unhandled(incident: Incident, why: str) -> Report:
     places = sorted({a.location for a in incident.alerts})
     return Report(incident.incident_id, incident.system, problem=why,

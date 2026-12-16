@@ -1,0 +1,5 @@
+[
+  {"name": "cooling failure -> machine overheating", "cause": ["TMP-CHL-"], "effect": ["MCH-MOTOR1-"], "gap_s": 900},
+  {"name": "compressed air loss -> line stop", "cause": ["AIR-HDR-"], "effect": ["MCH-LINE1-STATE"], "gap_s": 900},
+  {"name": "water quality -> paint defects", "cause": ["WTR-QUAL-"], "effect": ["QLT-PAINT-"], "gap_s": 900}
+]

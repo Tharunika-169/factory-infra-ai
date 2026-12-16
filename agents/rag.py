@@ -13,8 +13,26 @@ _STOP = {"the", "a", "an", "and", "or", "of", "to", "in", "is", "are", "at", "on
          "with", "it", "that", "this", "be", "by", "as", "from", "if", "then", "no", "not"}
 
 
+# Different words, same thing. Applied to runbooks AND questions, so either wording finds the other.
+SYNONYMS = {"ac": "hvac", "aircon": "hvac", "airconditioning": "hvac", "conditioner": "hvac",
+            "leakage": "leak", "leaking": "leak", "leaks": "leak", "dripping": "leak",
+            "overheat": "hot", "overheating": "hot", "overheated": "hot", "overtemperature": "hot",
+            "blocked": "clog", "blockage": "clog", "clogged": "clog", "fouled": "foul", "fouling": "foul",
+            "shutdown": "stop", "stopped": "stop", "tripped": "trip", "outage": "outag", "blackout": "outag",
+            "vibrations": "vibration", "bearings": "bearing"}
+
+
+def _stem(word: str) -> str:
+    """Cut common endings so 'fouling', 'fouled' and 'fouls' all become 'foul'. Crude on purpose."""
+    word = SYNONYMS.get(word, word)
+    for ending in ("ing", "ed", "es", "s"):
+        if word.endswith(ending) and len(word) - len(ending) >= 3:
+            return word[: -len(ending)]
+    return word
+
+
 def _words(text: str) -> list[str]:
-    return [w for w in re.findall(r"[a-z0-9]+", text.lower()) if w not in _STOP]
+    return [_stem(w) for w in re.findall(r"[a-z0-9]+", text.lower()) if w not in _STOP]
 
 
 SIGNATURE_BONUS = 3.0   # how much a perfect sensor-signature match is worth (a few rare words)
