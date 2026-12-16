@@ -308,8 +308,8 @@ def test_page_roles_decisions_and_audit(tmp_path):
     threading.Thread(target=server.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{port}"
     try:
-        assert _call(base + "/")[0] == 403                                     # no token
-        assert _call(base + f"/?token={viewer}")[0] == 200
+        assert _call(base + "/reports")[0] == 403                                     # no token
+        assert _call(base + f"/reports?token={viewer}")[0] == 200
         assert _call(base + "/decide", {"id": rid, "decision": "approved", "token": viewer, "by": "vera"})[0] == 403
         assert store.get(rid)["status"] == "pending"
         assert _call(base + "/decide", {"id": rid, "decision": "approved", "token": "nope"})[0] == 403
@@ -382,7 +382,86 @@ def test_dashboard_and_nav_links_are_served(tmp_path):
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
         base = f"http://127.0.0.1:{server.server_address[1]}"
-        assert "1 OPEN ALERT" in urllib.request.urlopen(base + "/dashboard").read().decode()
-        assert "/dashboard" in urllib.request.urlopen(base + "/").read().decode()
+        assert "1 OPEN ALERT" in urllib.request.urlopen(base + "/").read().decode()
+        assert "/reports" in urllib.request.urlopen(base + "/").read().decode()
+    finally:
+        server.shutdown()
+
+
+# ---------- the website: navigation and approving ----------
+
+def _site(store, tmp_path, **kw):
+    (tmp_path / "docs").mkdir(exist_ok=True)
+    (tmp_path / "docs" / "llm_eval_x.html").write_text("<h1>eval page</h1>")
+    server = make_server(store, 0, docs=tmp_path / "docs", **kw)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server, f"http://127.0.0.1:{server.server_address[1]}"
+
+
+def _get(url):
+    try:
+        r = urllib.request.urlopen(url)
+        return r.status, r.read().decode()
+    except urllib.error.HTTPError as err:
+        return err.code, err.read().decode()
+
+
+def _post(url, data):
+    try:
+        r = urllib.request.urlopen(urllib.request.Request(url, data=urllib.parse.urlencode(data).encode()))
+        return r.status, r.read().decode(), r.url
+    except urllib.error.HTTPError as err:
+        return err.code, err.read().decode(), url
+
+
+def test_clicking_a_red_tile_and_an_alert_card_goes_to_the_right_page(tmp_path):
+    store, rid = _decided_store()
+    server, base = _site(store, tmp_path)
+    try:
+        status, home = _get(base + "/")
+        assert status == 200 and f"/report?id={rid}" in home and "/reports?system=water&amp;status=pending" in home
+        status, listing = _get(base + "/reports?system=water&status=pending")
+        assert status == 200 and "Pump seal leak" in listing
+        assert "Pump seal leak" not in _get(base + "/reports?system=electricity")[1]
+        status, detail = _get(base + f"/report?id={rid}")
+        assert status == 200 and "Approve</button>" in detail and "replace seal" in detail
+        assert _get(base + "/report?id=999")[0] == 404 and _get(base + "/nope")[0] == 404
+    finally:
+        server.shutdown()
+
+
+def test_approving_works_and_a_missing_name_gives_a_readable_message(tmp_path):
+    store, rid = _decided_store()
+    server, base = _site(store, tmp_path)
+    try:
+        status, body, _ = _post(base + "/decide", {"id": rid, "decision": "approved", "by": "", "token": ""})
+        assert status == 400 and "type your name" in body and store.get(rid)["status"] == "pending"
+        status, body, url = _post(base + "/decide", {"id": rid, "decision": "approved", "by": "Asha", "token": ""})
+        assert status == 200 and "marked approved" in body and store.get(rid)["decided_by"] == "Asha"
+        status, body, _ = _post(base + "/decide", {"id": rid, "decision": "rejected", "by": "Ben", "token": ""})
+        assert status == 400 and "already approved" in body
+        assert "EVERYTHING IS GOOD" in _get(base + "/")[1]                 # the alert is handled: green again
+    finally:
+        server.shutdown()
+
+
+def test_the_files_page_lists_ai_checks_and_cannot_read_other_files(tmp_path):
+    server, base = _site(ReportStore(), tmp_path)
+    try:
+        assert "llm_eval_x.html" in _get(base + "/files")[1]
+        assert _get(base + "/files/llm_eval_x.html")[1] == "<h1>eval page</h1>"
+        assert _get(base + "/files/..%2F..%2Fetc%2Fpasswd")[0] == 404
+        assert _get(base + "/files/secret.txt")[0] == 404
+    finally:
+        server.shutdown()
+
+
+def test_the_shared_token_is_kept_in_every_link(tmp_path):
+    store, rid = _decided_store()
+    server, base = _site(store, tmp_path, token="s3cret")
+    try:
+        assert _get(base + "/")[0] == 403
+        home = _get(base + "/?token=s3cret")[1]
+        assert "token=s3cret" in home and f"/report?id={rid}&amp;token=s3cret" in home
     finally:
         server.shutdown()

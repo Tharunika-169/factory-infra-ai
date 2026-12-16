@@ -103,7 +103,7 @@ def test_web_server_lists_reports_and_takes_a_decision():
     threading.Thread(target=server.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{server.server_port}"
     try:
-        assert "Pump tripped" in urllib.request.urlopen(base + "/").read().decode()
+        assert "Pump tripped" in urllib.request.urlopen(base + "/reports").read().decode()
         data = urllib.parse.urlencode({"id": rid, "decision": "approved", "by": "Asha"}).encode()
         urllib.request.urlopen(urllib.request.Request(base + "/decide", data=data))
         assert store.get(rid)["status"] == "approved"

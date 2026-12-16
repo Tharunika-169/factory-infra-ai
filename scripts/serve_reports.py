@@ -1,26 +1,37 @@
-"""Show saved reports to the engineer, with Approve / Reject buttons.
+"""The Factory Infrastructure AI website (local).
 
-  python -m scripts.serve_reports --db data/reports.db --port 8000
-then open http://127.0.0.1:8000   (local only: it listens on 127.0.0.1)
+  python -m scripts.serve_reports --db data/reports.db            # then open http://127.0.0.1:8765/
+  python -m scripts.serve_reports --users data/users.json         # per-person logins (see scripts/add_user.py)
+
+Pages:   /            dashboard (green = good, red = open alerts)
+         /reports     all reports, filter by system or status;  /report?id=N one report + Approve / Reject
+         /files       AI check results and other generated pages from docs/
+         /health      JSON status of the monitor (no login)
+It listens on 127.0.0.1 only: reachable from this computer, not from the internet.
 """
 import argparse
 import json
 import os
+import re
+import webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from agents.report_store import ReportStore
 from agents.dashboard import render_dashboard
-from agents.report_view import render_page
+from agents.report_store import ReportStore
+from agents.report_view import render_detail, render_error, render_page
+from agents.ui import e, link, page
 from agents.users import UserStore
 
+DOCS = Path(__file__).resolve().parent.parent / "docs"
+_SAFE_NAME = re.compile(r"^[\w.-]+\.html$")
 
-def make_server(store: ReportStore, port: int = 8000, token: str = "", users: UserStore | None = None,
-                health_file: str | Path | None = None) -> HTTPServer:
+
+def make_server(store: ReportStore, port: int = 8765, token: str = "", users: UserStore | None = None,
+                health_file: str | Path | None = None, docs: Path = DOCS) -> ThreadingHTTPServer:
     """token: one shared token (simple mode). users: per-person tokens with roles (viewer / approver);
-    then decisions are recorded under the user's own name and every decision/refusal is audited.
-    GET /health needs no login and says whether the monitor is alive (reads health_file)."""
+    then decisions are recorded under the user's own name and every decision/refusal is audited."""
     def who(token_given: str):
         """-> (name, can_approve) or None if the visitor is not allowed in."""
         if users is not None:
@@ -30,74 +41,105 @@ def make_server(store: ReportStore, port: int = 8000, token: str = "", users: Us
             return None
         return ("", True)
 
-    class Handler(BaseHTTPRequestHandler):
-        def do_GET(self):
-            if urlparse(self.path).path == "/health":
-                return self._health()
-            given = parse_qs(urlparse(self.path).query).get("token", [""])[0]
-            if who(given) is None:
-                return self.send_error(403, "token required")
-            if urlparse(self.path).path == "/dashboard":
-                hf = json.loads(Path(health_file).read_text()) if health_file and Path(health_file).exists() else {}
-                body = render_dashboard(store.list(), store.runs(30), hf, given).encode()
-            else:
-                body = render_page(store.list(), given).encode()
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
+    def health() -> dict:
+        return json.loads(Path(health_file).read_text()) if health_file and Path(health_file).exists() else {}
 
-        def _health(self):
-            info = {"status": "unknown", "pending_reports": len(store.list("pending"))}
-            if health_file and Path(health_file).exists():
-                info.update(json.loads(Path(health_file).read_text()))
-            body = json.dumps(info).encode()
-            self.send_response(200 if info["status"] in ("ok", "unknown") else 503)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(body)))
+    class Handler(BaseHTTPRequestHandler):
+        def _send(self, body: str, status: int = 200, ctype: str = "text/html; charset=utf-8"):
+            data = body.encode()
+            self.send_response(status)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(data)))
             self.end_headers()
-            self.wfile.write(body)
+            self.wfile.write(data)
+
+        def _fail(self, status: int, title: str, message: str, tok: str = "", back: str = "/reports"):
+            self._send(render_error(title, message, tok, back), status)
+
+        def do_GET(self):
+            url = urlparse(self.path)
+            q = {k: v[0] for k, v in parse_qs(url.query).items()}
+            if url.path == "/health":
+                info = {"status": "unknown", "pending_reports": len(store.list("pending"))}
+                info.update(health())
+                return self._send(json.dumps(info), 200 if info["status"] in ("ok", "unknown") else 503, "application/json")
+            tok = q.get("token", "")
+            person = who(tok)
+            if person is None:
+                return self._send(page("Sign in", '<div class="flash err"><b>Access token needed.</b><br>'
+                                       'Open the address with <code>?token=YOUR_TOKEN</code> at the end.</div>'), 403)
+            name, can_approve = person
+            if url.path in ("/", "/dashboard"):
+                return self._send(render_dashboard(store.list(), store.runs(30), health(), tok, user=name))
+            if url.path == "/reports":
+                flash = ("ok", q["ok"]) if q.get("ok") else None
+                return self._send(render_page(store.list(), tok, system=q.get("system", ""), status=q.get("status", ""),
+                                              user=name, can_approve=can_approve, flash=flash))
+            if url.path == "/report":
+                row = store.get(int(q["id"])) if q.get("id", "").isdigit() else None
+                if row is None:
+                    return self._fail(404, "Report not found", "There is no report with that number.", tok)
+                flash = ("ok", q["ok"]) if q.get("ok") else ("err", q["err"]) if q.get("err") else None
+                return self._send(render_detail(row, tok, name, can_approve, flash))
+            if url.path == "/files":
+                items = sorted(p.name for p in docs.glob("*.html")) if docs.exists() else []
+                rows = "".join(f'<tr><td><a href="{e(link("/files/" + n, tok))}">{e(n)}</a></td></tr>' for n in items)
+                return self._send(page("AI checks", '<h1>AI checks and generated pages</h1><p class="sub">Results of testing the AI '
+                                       'on the simulated problems, and other pages. Make more with '
+                                       '<code>python -m scripts.eval_llm --llm gemma</code> or <code>python -m scripts.make_report_page</code>.</p>'
+                                       f'<table><tr><th>Page</th></tr>{rows or "<tr><td class=muted>Nothing yet.</td></tr>"}</table>',
+                                       "files", tok, name))
+            if url.path.startswith("/files/") and _SAFE_NAME.match(url.path[7:]) and (docs / url.path[7:]).is_file():
+                return self._send((docs / url.path[7:]).read_text())
+            self._fail(404, "Page not found", "That address does not exist on this site.", tok, "/")
 
         def do_POST(self):
             if self.path != "/decide":
-                return self.send_error(404)
+                return self._fail(404, "Page not found", "Nothing to do here.")
             form = parse_qs(self.rfile.read(int(self.headers.get("Content-Length", 0))).decode())
             get = lambda k: form.get(k, [""])[0]
-            person = who(get("token"))
+            tok = get("token")
+            person = who(tok)
             if person is None:
                 store.log("unknown", "refused: bad token", None)
-                return self.send_error(403, "token required")
+                return self._fail(403, "Not allowed", "Your access token is missing or wrong.")
             name, can_approve = person
             if not can_approve:
                 store.log(name, "refused: viewer tried to decide", None)
-                return self.send_error(403, "your role may not approve or reject")
+                return self._fail(403, "Not allowed", "Your role may view reports but not approve or reject them.", tok)
             try:
                 rid = int(get("id"))
-                store.decide(rid, get("decision"), name or get("by"), get("note"))
-                store.log(name or get("by"), get("decision"), rid, get("note"))
+                who_decides = name or get("by").strip()
+                if not who_decides:
+                    raise ValueError("Please type your name so the decision can be recorded.")
+                store.decide(rid, get("decision"), who_decides, get("note"))
+                store.log(who_decides, get("decision"), rid, get("note"))
             except (ValueError, KeyError) as err:
-                return self.send_error(400, str(err))
+                msg = err.args[0] if err.args else str(err)
+                return self._fail(400, "Could not save the decision", str(msg), tok, f"/report?id={get('id')}")
             self.send_response(303)
-            self.send_header("Location", "/?token=" + get("token") if get("token") else "/")
+            self.send_header("Location", link("/report", tok, id=rid, ok=f"Report {rid} marked {get('decision')}."))
             self.end_headers()
 
         def log_message(self, *args):
             pass
 
-    return HTTPServer(("127.0.0.1", port), Handler)
+    return ThreadingHTTPServer(("127.0.0.1", port), Handler)
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--db", default="data/reports.db")
-    ap.add_argument("--port", type=int, default=8000)
+    ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--token", default="", help="optional shared access token (or set REPORTS_TOKEN)")
     ap.add_argument("--users", default="", help="users file (see scripts/add_user.py): per-person tokens and roles")
     ap.add_argument("--health", default="data/health.json", help="health file written by the monitor")
+    ap.add_argument("--no-browser", action="store_true")
     args = ap.parse_args()
     token = args.token or os.environ.get("REPORTS_TOKEN", "")
-    print(f"Dashboard at http://127.0.0.1:{args.port}/dashboard" + (f"?token={token}" if token else ""))
-    print(f"Reports at http://127.0.0.1:{args.port}/" + (f"?token={token}" if token else "") + "  (Ctrl+C to stop)")
-    make_server(ReportStore(args.db), args.port, token, UserStore(args.users) if args.users else None,
-                args.health).serve_forever()
+    url = f"http://127.0.0.1:{args.port}/" + (f"?token={token}" if token else "")
+    server = make_server(ReportStore(args.db), args.port, token, UserStore(args.users) if args.users else None, args.health)
+    print(f"Website running at {url}   (Ctrl+C to stop)")
+    if not args.no_browser:
+        webbrowser.open(url)
+    server.serve_forever()
