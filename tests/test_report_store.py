@@ -87,7 +87,7 @@ def test_page_shows_buttons_only_for_pending_reports():
     a, b = store.save(report("A")), store.save(report("B"))
     store.decide(a, "approved", "Asha")
     page = render_page(store.list())
-    assert page.count("Approve</button>") == 1 and "approved" in page and "Asha" in page
+    assert page.count("Waiting</span>") == 1 and page.count("Approved</span>") == 1
 
 
 def test_page_flags_an_llm_that_was_unavailable():

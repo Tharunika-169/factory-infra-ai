@@ -456,3 +456,90 @@ def test_chain_every_sample_scenario_ends_green_after_one_approval_per_incident(
         if row["status"] == "pending":
             assert post(base + "/decide", id=row["id"], decision="approved", by="Asha", token="")[0] == 200
     assert "EVERYTHING IS GOOD" in get(base + "/")[1]
+
+
+# ===================== What happens when you approve =====================
+
+def test_approve_shows_who_when_and_note_on_the_report(site):
+    """After approval :: The report page shows the decision, the approver, the note, and no more form"""
+    st = ReportStore(); rid = st.save(rep()); base = site(st)
+    post(base + "/decide", id=rid, decision="approved", by="Asha", note="valve replaced", token="")
+    html = get(base + f"/report?id={rid}")[1]
+    assert "Asha" in html and "valve replaced" in html and "Approve</button>" not in html and 'class="card decide-card approved"' in html
+
+
+def test_report_steps_move_from_waiting_to_closed(site):
+    """After approval :: The progress steps show 'waiting for you' before and 'decided' after"""
+    st = ReportStore(); rid = st.save(rep()); base = site(st)
+    assert "waiting for you" in get(base + f"/report?id={rid}")[1]
+    post(base + "/decide", id=rid, decision="rejected", by="Ben", token="")
+    html = get(base + f"/report?id={rid}")[1]
+    assert "waiting for you" not in html and "decided" in html and "Rejected" in html
+
+
+def test_the_report_page_explains_what_approving_does(site):
+    """After approval :: Before deciding, the page says what approve and reject do and that no equipment is controlled"""
+    st = ReportStore(); rid = st.save(rep())
+    html = get(site(st) + f"/report?id={rid}")[1]
+    assert "What happens when you decide" in html and "Neither controls any equipment" in html
+
+
+def test_decision_is_written_to_the_audit_trail_and_activity_page(site):
+    """After approval :: The decision appears in the report's audit trail and on the Activity page"""
+    st = ReportStore(); rid = st.save(rep()); base = site(st)
+    post(base + "/decide", id=rid, decision="approved", by="Asha", note="done", token="")
+    assert "Audit trail" in get(base + f"/report?id={rid}")[1]
+    status, activity = get(base + "/activity")
+    assert status == 200 and "Asha" in activity and "approved" in activity and f"report {rid}" in activity
+
+
+def test_activity_page_records_refused_attempts(site, tmp_path):
+    """After approval :: A refused attempt (bad token) is visible on the Activity page"""
+    st = ReportStore(); rid = st.save(rep())
+    users = UserStore(tmp_path / "u.json"); users.add("alan", "approver"); tok = users.add("vera", "viewer")
+    base = site(st, users=users)
+    post(base + "/decide", id=rid, decision="approved", token=tok)
+    assert "refused" in get(base + f"/activity?token={tok}")[1]
+
+
+def test_team_is_notified_when_someone_decides(site):
+    """After approval :: A message is sent to the notification channel; a broken channel does not undo the decision"""
+    sent = []
+
+    class N:
+        def send(self, subject, body):
+            sent.append(subject)
+
+    class Broken:
+        def send(self, *a):
+            raise RuntimeError("smtp down")
+    st = ReportStore(); a = st.save(rep()); b = st.save(rep("INC-2", problem="Other"))
+    post(site(st, notifier=N()) + "/decide", id=a, decision="approved", by="Asha", token="")
+    assert sent == [f"Report {a} approved by Asha"]
+    assert post(site(st, notifier=Broken()) + "/decide", id=b, decision="rejected", by="Ben", token="")[0] == 200
+    assert st.get(b)["status"] == "rejected"
+
+
+def test_dashboard_feed_lists_decisions_and_one_line_per_incident(site):
+    """After approval :: The dashboard's activity feed shows who decided, with one 'new report' line per incident"""
+    st = ReportStore(); st.save(rep(), "initial"); b = st.save(rep(), "update"); base = site(st)
+    post(base + "/decide", id=b, decision="approved", by="Asha", token="")
+    html = get(base + "/")[1]
+    assert 'Asha approved &quot;Pump seal leak&quot;' in html and html.count("New water report: Pump seal leak") == 1
+
+
+def test_status_pill_on_every_page_follows_the_alerts(site):
+    """Navigation :: The pill at the top says 'N open alerts' (red) or 'All systems normal' (green) on every page"""
+    st = ReportStore(); rid = st.save(rep()); base = site(st)
+    for path in ("/", "/reports", f"/report?id={rid}"):
+        assert "1 open alert" in get(base + path)[1]
+    post(base + "/decide", id=rid, decision="approved", by="Asha", token="")
+    for path in ("/", "/reports", "/activity"):
+        assert "All systems normal" in get(base + path)[1]
+
+
+def test_reports_table_rows_are_links_and_searchable(site):
+    """Reports list :: Each row links to its report and the page has a search box"""
+    st = ReportStore(); rid = st.save(rep())
+    html = get(site(st) + "/reports")[1]
+    assert f'data-href="/report?id={rid}"' in html and 'id="q"' in html

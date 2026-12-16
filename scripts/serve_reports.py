@@ -5,6 +5,7 @@
 
 Pages:   /            dashboard (green = good, red = open alerts)
          /reports     all reports, filter by system or status;  /report?id=N one report + Approve / Reject
+         /activity    who decided what, and refused attempts (audit log)
          /files       AI check results and other generated pages from docs/
          /health      JSON status of the monitor (no login)
 It listens on 127.0.0.1 only: reachable from this computer, not from the internet.
@@ -20,16 +21,23 @@ from urllib.parse import parse_qs, urlparse
 
 from agents.dashboard import render_dashboard
 from agents.report_store import ReportStore
-from agents.report_view import render_detail, render_error, render_page
-from agents.ui import e, link, page
+from agents.dashboard_parts import overall
+from agents.report_view import render_activity, render_detail, render_error, render_page
+from agents.ui import e, link, page, when
 from agents.users import UserStore
 
 DOCS = Path(__file__).resolve().parent.parent / "docs"
+def _epoch(iso: str) -> float:
+    from datetime import datetime, timezone
+    t = datetime.fromisoformat(iso)
+    return (t.replace(tzinfo=timezone.utc) if t.tzinfo is None else t).timestamp()
+
+
 _SAFE_NAME = re.compile(r"^[\w.-]+\.html$")
 
 
 def make_server(store: ReportStore, port: int = 8765, token: str = "", users: UserStore | None = None,
-                health_file: str | Path | None = None, docs: Path = DOCS) -> ThreadingHTTPServer:
+                health_file: str | Path | None = None, docs: Path = DOCS, notifier=None) -> ThreadingHTTPServer:
     """token: one shared token (simple mode). users: per-person tokens with roles (viewer / approver);
     then decisions are recorded under the user's own name and every decision/refusal is audited."""
     def who(token_given: str):
@@ -70,17 +78,35 @@ def make_server(store: ReportStore, port: int = 8765, token: str = "", users: Us
                                        'Open the address with <code>?token=YOUR_TOKEN</code> at the end.</div>'), 403)
             name, can_approve = person
             if url.path in ("/", "/dashboard"):
-                return self._send(render_dashboard(store.latest(), store.runs(30), health(), tok, user=name))
+                allr = store.list()
+                events = []
+                newest = {r["id"] for r in store.latest()}              # one "new report" line per incident
+                for r in allr[:120]:
+                    if r["id"] in newest:
+                        events.append({"kind": "pending", "id": r["id"], "t": r["created_at"], "when": when(r["created_at"], True),
+                                       "text": f'New {r["system"]} report: {r["problem"]}'})
+                    if r["status"] in ("approved", "rejected"):
+                        events.append({"kind": r["status"], "id": r["id"], "t": r["decided_at"], "when": when(r["decided_at"]),
+                                       "text": f'{r["decided_by"]} {r["status"]} "{r["problem"]}"'})
+                events.sort(key=lambda ev: _epoch(ev["t"]), reverse=True)
+                return self._send(render_dashboard(store.latest(), store.runs(30), health(), tok, user=name, events=events,
+                                                   decided_total=sum(r["status"] in ("approved", "rejected") for r in allr)))
+            if url.path == "/activity":
+                ev = [{"when": when(a["at"]), "who": a["who"], "action": a["action"], "report_id": a["report_id"], "detail": a["detail"] or ""}
+                      for a in store.audit(200)]
+                return self._send(render_activity(ev, tok, name, overall(store.latest(), health())))
             if url.path == "/reports":
                 flash = ("ok", q["ok"]) if q.get("ok") else None
                 return self._send(render_page(store.latest(), tok, system=q.get("system", ""), status=q.get("status", ""),
-                                              user=name, can_approve=can_approve, flash=flash))
+                                              user=name, can_approve=can_approve, flash=flash,
+                                              pill=overall(store.latest(), health())))
             if url.path == "/report":
                 row = store.get(int(q["id"])) if q.get("id", "").isdigit() else None
                 if row is None:
                     return self._fail(404, "Report not found", "There is no report with that number.", tok)
                 flash = ("ok", q["ok"]) if q.get("ok") else ("err", q["err"]) if q.get("err") else None
-                return self._send(render_detail(row, tok, name, can_approve, flash, store.versions(row["incident_id"])))
+                return self._send(render_detail(row, tok, name, can_approve, flash, store.versions(row["incident_id"]),
+                                               store.audit(20, row["id"]), overall(store.latest(), health())))
             if url.path == "/files":
                 items = sorted(p.name for p in docs.glob("*.html")) if docs.exists() else []
                 rows = "".join(f'<tr><td><a href="{e(link("/files/" + n, tok))}">{e(n)}</a></td></tr>' for n in items)
@@ -117,6 +143,13 @@ def make_server(store: ReportStore, port: int = 8765, token: str = "", users: Us
             except (ValueError, KeyError) as err:
                 msg = err.args[0] if err.args else str(err)
                 return self._fail(400, "Could not save the decision", str(msg), tok, f"/report?id={get('id')}")
+            if notifier is not None:
+                try:
+                    row = store.get(rid)
+                    notifier.send(f"Report {rid} {get('decision')} by {who_decides}",
+                                  f"{row['problem']} @ {row['location']} ({row['system']}). Note: {get('note') or '-'}")
+                except Exception:
+                    pass                           # a broken notification channel must never undo a decision
             self.send_response(303)
             self.send_header("Location", link("/report", tok, id=rid, ok=f"Report {rid} marked {get('decision')}."))
             self.end_headers()
@@ -138,7 +171,9 @@ if __name__ == "__main__":
     args = ap.parse_args()
     token = args.token or os.environ.get("REPORTS_TOKEN", "")
     url = f"http://127.0.0.1:{args.port}/" + (f"?token={token}" if token else "")
-    server = make_server(ReportStore(args.db), args.port, token, UserStore(args.users) if args.users else None, args.health)
+    from agents.notify import notifier_from_env
+    server = make_server(ReportStore(args.db), args.port, token, UserStore(args.users) if args.users else None, args.health,
+                         notifier=notifier_from_env(os.environ))
     print(f"Website running at {url}   (Ctrl+C to stop)")
     if not args.no_browser:
         webbrowser.open(url)

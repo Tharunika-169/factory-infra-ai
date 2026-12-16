@@ -82,9 +82,12 @@ class ReportStore:
                              (datetime.now(timezone.utc).isoformat(), who, action, report_id, detail))
             self._db.commit()
 
-    def audit(self, limit: int = 100) -> "list[dict]":
+    def audit(self, limit: int = 100, report_id: int | None = None) -> "list[dict]":
+        sql, args = "SELECT * FROM audit", ()
+        if report_id is not None:
+            sql, args = sql + " WHERE report_id=?", (report_id,)
         with self._lock:
-            rows = self._db.execute("SELECT * FROM audit ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+            rows = self._db.execute(sql + " ORDER BY id DESC LIMIT ?", args + (limit,)).fetchall()
         return [dict(r) for r in rows]
 
     def start_run(self, source: str, kind: str = "feed") -> int:
