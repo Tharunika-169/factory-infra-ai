@@ -102,3 +102,10 @@ class OpenLLM:
         return cls(model=model or os.environ.get("FACTORY_LLM_MODEL", "gpt-4o-mini"),
                    base_url="https://api.openai.com/v1",
                    api_key=os.environ.get("OPENAI_API_KEY", ""), **kw)
+
+    @classmethod
+    def gemma(cls, model: str | None = None, **kw) -> "OpenLLM":
+        """Gemma: Google's OPEN-weights model, served free through the same AI Studio key (GEMINI_API_KEY)."""
+        return cls(model=model or os.environ.get("FACTORY_LLM_MODEL", "gemma-3-27b-it"),
+                   base_url="https://generativelanguage.googleapis.com/v1beta/openai",
+                   api_key=os.environ.get("GEMINI_API_KEY", ""), **kw)
