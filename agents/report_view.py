@@ -9,21 +9,25 @@ pre{background:#f6f7f9;padding:8px;border-radius:6px;white-space:pre-wrap}form{d
 input{padding:4px}button{padding:4px 10px}"""
 
 
-def render_page(rows: list[dict], token: str = "") -> str:
-    cards = "\n".join(_card(r, token) for r in rows) or "<p>No reports yet.</p>"
+def render_page(rows: list[dict], token: str = "", static: bool = False) -> str:
+    """static=True: a read-only page for a file (no Approve/Reject forms, which need the server)."""
+    cards = "\n".join(_card(r, token, static) for r in rows) or "<p>No reports yet.</p>"
     pending = sum(r["status"] == "pending" for r in rows)
     return (f"<!doctype html><meta charset=utf-8><title>Factory reports</title><style>{_STYLE}</style>"
             f"<h1>Factory incident reports</h1><p>{pending} waiting for a decision, {len(rows)} in total. "
             f"The AI only recommends; nothing happens until an engineer decides.</p>{cards}")
 
 
-def _card(r: dict, token: str = "") -> str:
+def _card(r: dict, token: str = "", static: bool = False) -> str:
     steps = "".join(f"<li>{e(s)}</li>" for s in r["steps"])
     warns = "".join(f'<p><span class="tag warn">check</span>{e(w)}</p>' for w in r["warnings"])
     llm = "" if r["llm_ok"] else '<span class="tag warn">LLM unavailable, facts only</span>'
-    decided = (f"<p><b>{e(r['status'])}</b> by {e(r['decided_by'] or '')} at {e(r['decided_at'] or '')}"
-               f" {e(r['note'] or '')}</p>") if r["status"] != "pending" else (
-        f'<form method=post action=/decide><input type=hidden name=id value="{r["id"]}">'
+    if static:
+        decided = ""
+    else:
+        decided = (f"<p><b>{e(r['status'])}</b> by {e(r['decided_by'] or '')} at {e(r['decided_at'] or '')}"
+                   f" {e(r['note'] or '')}</p>") if r["status"] != "pending" else (
+            f'<form method=post action=/decide><input type=hidden name=id value="{r["id"]}">'
         f'<input type=hidden name=token value="{e(token)}">'
         '<input name=by placeholder="your name (if not signed in)"> <input name=note placeholder="note (optional)">'
         '<button name=decision value=approved>Approve</button> '
