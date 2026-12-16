@@ -10,3 +10,4 @@ data/users.json
 data/health.json
 data/notifications.log
 data/backups/
+data/demo.db

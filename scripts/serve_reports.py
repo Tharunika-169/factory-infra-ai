@@ -11,6 +11,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import parse_qs, urlparse
 
 from agents.report_store import ReportStore
+from agents.dashboard import render_dashboard
 from agents.report_view import render_page
 from agents.users import UserStore
 
@@ -36,7 +37,11 @@ def make_server(store: ReportStore, port: int = 8000, token: str = "", users: Us
             given = parse_qs(urlparse(self.path).query).get("token", [""])[0]
             if who(given) is None:
                 return self.send_error(403, "token required")
-            body = render_page(store.list(), given).encode()
+            if urlparse(self.path).path == "/dashboard":
+                hf = json.loads(Path(health_file).read_text()) if health_file and Path(health_file).exists() else {}
+                body = render_dashboard(store.list(), store.runs(30), hf, given).encode()
+            else:
+                body = render_page(store.list(), given).encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
@@ -92,6 +97,7 @@ if __name__ == "__main__":
     ap.add_argument("--health", default="data/health.json", help="health file written by the monitor")
     args = ap.parse_args()
     token = args.token or os.environ.get("REPORTS_TOKEN", "")
+    print(f"Dashboard at http://127.0.0.1:{args.port}/dashboard" + (f"?token={token}" if token else ""))
     print(f"Reports at http://127.0.0.1:{args.port}/" + (f"?token={token}" if token else "") + "  (Ctrl+C to stop)")
     make_server(ReportStore(args.db), args.port, token, UserStore(args.users) if args.users else None,
                 args.health).serve_forever()

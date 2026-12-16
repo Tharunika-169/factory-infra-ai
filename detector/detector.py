@@ -38,6 +38,11 @@ class Detector:
         self._meta: dict[str, Reading] = {}      # last full reading per sensor (describes silent ones)
         self._nodata = [st for sts in self._states.values() for st in sts if st.rule.kind == "nodata"]
 
+    @property
+    def alerts_raised(self) -> int:
+        """How many alerts this detector has raised so far (the dashboard shows it per run)."""
+        return self._count
+
     def update(self, ts: datetime, readings: list[Reading]) -> list[Alert]:
         alerts = []
         for r in readings:

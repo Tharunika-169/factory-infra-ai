@@ -323,3 +323,66 @@ def test_page_roles_decisions_and_audit(tmp_path):
         assert json.loads(urllib.request.urlopen(base + "/health").read())["status"] == "ok"
     finally:
         server.shutdown()
+
+
+# ---------- dashboard ----------
+
+def _decided_store():
+    store = ReportStore()
+    rid = store.save(_report("INC-1", "Pump seal leak", "Pump 2"))
+    return store, rid
+
+
+def test_dashboard_is_green_when_nothing_is_open_and_red_when_something_is():
+    from agents.dashboard import render_dashboard
+    store = ReportStore()
+    green = render_dashboard(store.list(), store.runs())
+    assert "EVERYTHING IS GOOD" in green and "banner green" in green and "OPEN ALERT" not in green
+    store, rid = _decided_store()
+    red = render_dashboard(store.list(), store.runs())
+    assert "1 OPEN ALERT" in red and "banner red" in red and "Pump seal leak" in red
+    store.decide(rid, "approved", "alice")                      # an engineer handled it: green again
+    assert "EVERYTHING IS GOOD" in render_dashboard(store.list(), store.runs())
+
+
+def test_dashboard_tiles_show_which_system_is_red():
+    from agents.dashboard import render_dashboard
+    store, _ = _decided_store()
+    page = render_dashboard(store.list(), store.runs())
+    assert page.count('class="tile red"') == 1 and page.count('class="tile green"') >= 8
+
+
+def test_dashboard_says_when_the_data_stopped():
+    from agents.dashboard import render_dashboard
+    assert "NO NEW DATA" in render_dashboard([], [], {"status": "stalled"})
+
+
+def test_runs_are_recorded_and_shown():
+    from agents.data_source import ListDataSource
+    from agents.dashboard import render_dashboard
+    from agents.dispatcher import Dispatcher
+    from agents.pipeline import run_recorded
+    from agents.router import build_router
+    from detector.detector import Detector
+    from simulator.scenarios import run_normal, run_scenario
+    from tests.fakes import diagnose_generic
+    store = ReportStore()
+    for name, run in (("normal", run_normal(duration_s=3600)), ("WTR-01", run_scenario("WTR-01"))):
+        d = Dispatcher(build_router(FakeLLM(diagnose_generic), ListDataSource(run.readings)), store=store)
+        run_recorded(store, name, run.readings, Detector(), d)
+    ok, bad = reversed(store.runs())
+    assert (ok["alerts"], ok["reports"]) == (0, 0) and bad["alerts"] > 0 and bad["reports"] >= 1
+    page = render_dashboard(store.list(), store.runs())
+    assert "rok" in page and "ralert" in page and "WTR-01" in page
+
+
+def test_dashboard_and_nav_links_are_served(tmp_path):
+    store, _ = _decided_store()
+    server = make_server(store, 0)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        base = f"http://127.0.0.1:{server.server_address[1]}"
+        assert "1 OPEN ALERT" in urllib.request.urlopen(base + "/dashboard").read().decode()
+        assert "/dashboard" in urllib.request.urlopen(base + "/").read().decode()
+    finally:
+        server.shutdown()

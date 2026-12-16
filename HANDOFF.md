@@ -127,6 +127,8 @@ Real public data (UCI, CC BY 4.0; NOT car-factory data): `python -m scripts.fetc
 - Housekeeping: `make test` runs in parallel (~70 s; serial ~4.5 min), `pytest.ini`, `Makefile`, `.github/workflows/tests.yml`, README refreshed. Suite: 1486 passed, 1 skipped (live Claude test).
 - Still not built: approving a report does nothing to the plant; no plant protocol driver; `roughen()` not wired into the default scenarios; the WTR gated rule was not added to the plant table; notifications/auth have only been tested with stubs/local server, never against real Slack/SMTP.
 
+Dashboard: `agents/dashboard.py`, page `/dashboard` of `scripts.serve_reports` (auto-refresh). Green banner "everything is good" / red banner "N open alerts" (= reports still pending) / amber "no new data"; one tile per system; open alerts in red; a list of every RUN (`runs` table in ReportStore; `run_recorded()` in agents/pipeline.py, one run per monitor batch / demo scenario). `python -m scripts.dashboard_demo [--serve]` fills a separate `data/demo.db` with normal and faulty runs. `python -m scripts.make_report_page` writes a static HTML of full fault reports.
+
 ## Coverage
 All 103 catalogue scenarios are simulated; `python -m scripts.catalogue_coverage` shows 103/103. Remember WHAT that means: each scenario is a synthetic fault on ONE (sometimes two) stand-in signals I invented, caught by an EXAMPLE rule. It proves the chain works; it does not prove the rules or runbooks are right for the real plant.
 

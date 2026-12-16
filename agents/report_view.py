@@ -14,7 +14,7 @@ def render_page(rows: list[dict], token: str = "", static: bool = False) -> str:
     cards = "\n".join(_card(r, token, static) for r in rows) or "<p>No reports yet.</p>"
     pending = sum(r["status"] == "pending" for r in rows)
     return (f"<!doctype html><meta charset=utf-8><title>Factory reports</title><style>{_STYLE}</style>"
-            f"<h1>Factory incident reports</h1><p>{pending} waiting for a decision, {len(rows)} in total. "
+            f"<p><a href=\"/dashboard{'?token=' + token if token else ''}\">&larr; Dashboard</a></p><h1>Factory incident reports</h1><p>{pending} waiting for a decision, {len(rows)} in total. "
             f"The AI only recommends; nothing happens until an engineer decides.</p>{cards}")
 
 

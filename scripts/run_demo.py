@@ -13,7 +13,7 @@ from agents.data_source import ListDataSource
 from agents.dispatcher import Dispatcher
 from agents.env import load_env
 from agents.llm_choice import CHOICES, make_llm
-from agents.pipeline import run_live
+from agents.pipeline import run_recorded
 from agents.report_store import ReportStore
 from agents.router import build_router
 from agents.runner import PriorityRunner
@@ -43,7 +43,7 @@ def main() -> None:
     store = ReportStore(args.db)
     with PriorityRunner(workers=4) as runner:
         dispatcher = Dispatcher(build_router(llm, ListDataSource(readings)), runner=runner, store=store)
-        dispatches = run_live(readings, Detector(), dispatcher)
+        dispatches = run_recorded(store, args.scenario, readings, Detector(), dispatcher)
         for d in dispatches:
             r = d.report
             print(f"\n[{d.at:%H:%M:%S}] {d.reason.upper()} -> {r.system}: {r.problem}")

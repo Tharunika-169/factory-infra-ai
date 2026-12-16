@@ -26,6 +26,12 @@ CREATE TABLE IF NOT EXISTS audit (
     id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, who TEXT NOT NULL,
     action TEXT NOT NULL, report_id INTEGER, detail TEXT
 )"""
+_RUNS = """
+CREATE TABLE IF NOT EXISTS runs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, source TEXT NOT NULL, kind TEXT NOT NULL,
+    started_at TEXT NOT NULL, finished_at TEXT, readings INTEGER DEFAULT 0,
+    alerts INTEGER DEFAULT 0, reports INTEGER DEFAULT 0, note TEXT DEFAULT ''
+)"""
 _JSON = ("steps", "runbooks", "warnings")
 
 
@@ -37,6 +43,7 @@ class ReportStore:
         with self._lock:
             self._db.execute(_SCHEMA)
             self._db.execute(_AUDIT)
+            self._db.execute(_RUNS)
             self._db.commit()
 
     def save(self, report: Report, reason: str = "initial", at: datetime | None = None) -> int:
@@ -78,6 +85,25 @@ class ReportStore:
     def audit(self, limit: int = 100) -> "list[dict]":
         with self._lock:
             rows = self._db.execute("SELECT * FROM audit ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+        return [dict(r) for r in rows]
+
+    def start_run(self, source: str, kind: str = "feed") -> int:
+        """A 'run' = one batch of data being processed (a scenario, a file, one monitor cycle)."""
+        with self._lock:
+            cur = self._db.execute("INSERT INTO runs (source, kind, started_at) VALUES (?,?,?)",
+                                   (source, kind, datetime.now(timezone.utc).isoformat()))
+            self._db.commit()
+            return cur.lastrowid
+
+    def finish_run(self, run_id: int, readings: int, alerts: int, reports: int, note: str = "") -> None:
+        with self._lock:
+            self._db.execute("UPDATE runs SET finished_at=?, readings=?, alerts=?, reports=?, note=? WHERE id=?",
+                             (datetime.now(timezone.utc).isoformat(), readings, alerts, reports, note, run_id))
+            self._db.commit()
+
+    def runs(self, limit: int = 50) -> "list[dict]":
+        with self._lock:
+            rows = self._db.execute("SELECT * FROM runs ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
         return [dict(r) for r in rows]
 
     def similar(self, system: str, location: str, limit: int = 3, exclude_incident: str = "") -> "list[dict]":

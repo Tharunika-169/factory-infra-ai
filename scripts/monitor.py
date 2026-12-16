@@ -67,7 +67,12 @@ def main() -> None:
                 try:                                   # one bad batch must not kill the always-on loop
                     rows = tail.poll()
                     new_rows = len(rows)
-                    for d in monitor.process(rows):
+                    run_id = store.start_run(Path(args.feed).name, "feed") if rows else None
+                    alerts_before = monitor.detector.alerts_raised
+                    batch = monitor.process(rows)
+                    if run_id:                         # one line on the dashboard per batch of new data
+                        store.finish_run(run_id, new_rows, monitor.detector.alerts_raised - alerts_before, len(batch))
+                    for d in batch:
                         r = d.report
                         print(f"[{d.at:%Y-%m-%d %H:%M:%S}] {d.reason.upper()} -> {r.system}: {r.problem} @ {r.location}")
                 except Exception as err:
