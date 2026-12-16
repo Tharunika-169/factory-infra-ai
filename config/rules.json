@@ -1,0 +1,1108 @@
+[
+ {
+  "sensor_id": "WTR-L3-P1",
+  "kind": "high",
+  "limit": 4.4,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "WTR-L3-P2",
+  "kind": "high",
+  "limit": 4.2,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "WTR-L3-P3",
+  "kind": "low",
+  "limit": 2.5,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "WTR-L3-P4",
+  "kind": "low",
+  "limit": 2.2,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "WTR-L3-FLOW",
+  "kind": "low",
+  "limit": 15.0,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "WTR-L3-P1",
+  "kind": "rate",
+  "limit": 0.4,
+  "window_s": 30,
+  "persist_s": 20,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "WTR-L3-P2",
+  "kind": "rate",
+  "limit": 0.4,
+  "window_s": 30,
+  "persist_s": 20,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "WTR-L3-P3",
+  "kind": "rate",
+  "limit": 0.8,
+  "window_s": 30,
+  "persist_s": 20,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "WTR-L3-P4",
+  "kind": "rate",
+  "limit": 0.8,
+  "window_s": 30,
+  "persist_s": 20,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "WTR-L3-FLOW",
+  "kind": "rate",
+  "limit": 15.0,
+  "window_s": 30,
+  "persist_s": 20,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "PWR-FEEDER2-KW",
+  "kind": "high",
+  "limit": 230.0,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "PWR-FEEDER2-KW",
+  "kind": "rate",
+  "limit": 40.0,
+  "window_s": 30,
+  "persist_s": 20,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "PWR-FEEDER2-KW",
+  "kind": "low",
+  "limit": 18.0,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "critical"
+ },
+ {
+  "sensor_id": "TMP-OVEN-Z1",
+  "kind": "high",
+  "limit": 190.0,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "critical"
+ },
+ {
+  "sensor_id": "TMP-OVEN-Z2",
+  "kind": "high",
+  "limit": 195.0,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "critical"
+ },
+ {
+  "sensor_id": "TMP-OVEN-Z1",
+  "kind": "low",
+  "limit": 160.0,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "TMP-OVEN-Z2",
+  "kind": "low",
+  "limit": 165.0,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "MCH-PRESS1-VIB",
+  "kind": "high",
+  "limit": 4.5,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "MCH-PRESS1-VIB",
+  "kind": "rate",
+  "limit": 2.0,
+  "window_s": 30,
+  "persist_s": 20,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "WTR-L3-P1",
+  "kind": "flatline",
+  "window_s": 300,
+  "persist_s": 0,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "WTR-L3-P2",
+  "kind": "flatline",
+  "window_s": 300,
+  "persist_s": 0,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "WTR-L3-P3",
+  "kind": "flatline",
+  "window_s": 300,
+  "persist_s": 0,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "WTR-L3-P4",
+  "kind": "flatline",
+  "window_s": 300,
+  "persist_s": 0,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "WTR-L3-FLOW",
+  "kind": "flatline",
+  "window_s": 300,
+  "persist_s": 0,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "PWR-FEEDER2-KW",
+  "kind": "flatline",
+  "window_s": 300,
+  "persist_s": 0,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "TMP-OVEN-Z1",
+  "kind": "flatline",
+  "window_s": 300,
+  "persist_s": 0,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "TMP-OVEN-Z2",
+  "kind": "flatline",
+  "window_s": 300,
+  "persist_s": 0,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "MCH-PRESS1-VIB",
+  "kind": "flatline",
+  "window_s": 300,
+  "persist_s": 0,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "WTR-L3-DP",
+  "kind": "high",
+  "limit": 0.8,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "medium"
+ },
+ {
+  "sensor_id": "WTR-RING-P",
+  "kind": "high",
+  "limit": 6.0,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "WTR-PUMP3-CUR",
+  "kind": "low",
+  "limit": 4.2,
+  "window_s": 0,
+  "persist_s": 60,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "WTR-PUMP2-CUR",
+  "kind": "low",
+  "limit": 18.0,
+  "window_s": 0,
+  "persist_s": 60,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "WTR-TANK1-LVL",
+  "kind": "low",
+  "limit": 20.0,
+  "window_s": 0,
+  "persist_s": 60,
+  "clear_s": 120,
+  "severity": "medium"
+ },
+ {
+  "sensor_id": "WTR-TANK2-LVL",
+  "kind": "high",
+  "limit": 95.0,
+  "window_s": 0,
+  "persist_s": 60,
+  "clear_s": 120,
+  "severity": "medium"
+ },
+ {
+  "sensor_id": "WTR-QUAL-COND",
+  "kind": "high",
+  "limit": 700.0,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "WTR-COOL-SUP-T",
+  "kind": "high",
+  "limit": 31.0,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "WTR-L3-FLOWB",
+  "kind": "low",
+  "limit": -0.5,
+  "window_s": 0,
+  "persist_s": 60,
+  "clear_s": 120,
+  "severity": "low"
+ },
+ {
+  "sensor_id": "PWR-MAINS-V",
+  "kind": "low",
+  "limit": 373.0,
+  "window_s": 0,
+  "persist_s": 30,
+  "clear_s": 120,
+  "severity": "medium"
+ },
+ {
+  "sensor_id": "PWR-MAINS-V",
+  "kind": "high",
+  "limit": 457.0,
+  "window_s": 0,
+  "persist_s": 30,
+  "clear_s": 120,
+  "severity": "medium"
+ },
+ {
+  "sensor_id": "PWR-FEEDER2-IMB",
+  "kind": "high",
+  "limit": 5.0,
+  "window_s": 0,
+  "persist_s": 60,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "PWR-PLANT-PF",
+  "kind": "low",
+  "limit": 0.9,
+  "window_s": 0,
+  "persist_s": 300,
+  "clear_s": 120,
+  "severity": "low"
+ },
+ {
+  "sensor_id": "PWR-MAINS-THDV",
+  "kind": "high",
+  "limit": 8.0,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "medium"
+ },
+ {
+  "sensor_id": "PWR-FEEDER2-LEAK",
+  "kind": "high",
+  "limit": 30.0,
+  "window_s": 0,
+  "persist_s": 20,
+  "clear_s": 120,
+  "severity": "critical"
+ },
+ {
+  "sensor_id": "PWR-FEEDER2-BRK",
+  "kind": "low",
+  "limit": 0.5,
+  "window_s": 0,
+  "persist_s": 10,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "PWR-DG1-READY",
+  "kind": "low",
+  "limit": 0.5,
+  "window_s": 0,
+  "persist_s": 30,
+  "clear_s": 120,
+  "severity": "critical"
+ },
+ {
+  "sensor_id": "PWR-UPS1-BATT",
+  "kind": "low",
+  "limit": 30.0,
+  "window_s": 0,
+  "persist_s": 60,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "PWR-TX1-WINDING-T",
+  "kind": "high",
+  "limit": 105.0,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "critical"
+ },
+ {
+  "sensor_id": "PWR-PLANT-KW",
+  "kind": "high",
+  "limit": 480.0,
+  "window_s": 0,
+  "persist_s": 300,
+  "clear_s": 120,
+  "severity": "low"
+ },
+ {
+  "sensor_id": "TMP-CHL-SUP",
+  "kind": "high",
+  "limit": 10.0,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "TMP-SRVROOM",
+  "kind": "high",
+  "limit": 30.0,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "TMP-PANEL7",
+  "kind": "high",
+  "limit": 70.0,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "TMP-FURN1",
+  "kind": "high",
+  "limit": 857.0,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "TMP-FURN1",
+  "kind": "low",
+  "limit": 843.0,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "TMP-HYD1-OIL",
+  "kind": "high",
+  "limit": 65.0,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "medium"
+ },
+ {
+  "sensor_id": "TMP-STORE1",
+  "kind": "high",
+  "limit": 25.0,
+  "window_s": 0,
+  "persist_s": 300,
+  "clear_s": 120,
+  "severity": "medium"
+ },
+ {
+  "sensor_id": "TMP-STORE1",
+  "kind": "low",
+  "limit": 5.0,
+  "window_s": 0,
+  "persist_s": 300,
+  "clear_s": 120,
+  "severity": "medium"
+ },
+ {
+  "sensor_id": "TMP-HALL-AMB",
+  "kind": "high",
+  "limit": 38.0,
+  "window_s": 0,
+  "persist_s": 300,
+  "clear_s": 120,
+  "severity": "medium"
+ },
+ {
+  "sensor_id": "TMP-HALL-AMB",
+  "kind": "low",
+  "limit": 10.0,
+  "window_s": 0,
+  "persist_s": 300,
+  "clear_s": 120,
+  "severity": "medium"
+ },
+ {
+  "sensor_id": "TMP-OVEN-Z1B",
+  "kind": "diff",
+  "limit": 8.0,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "other": "TMP-OVEN-Z1",
+  "severity": "low"
+ },
+ {
+  "sensor_id": "MCH-MOTOR1-TEMP",
+  "kind": "high",
+  "limit": 120.0,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "MCH-LINE1-STATE",
+  "kind": "low",
+  "limit": 0.5,
+  "window_s": 0,
+  "persist_s": 30,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "MCH-CONV1-SPEED",
+  "kind": "low",
+  "limit": 0.1,
+  "window_s": 0,
+  "persist_s": 30,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "MCH-ROBOT1-TORQUE",
+  "kind": "high",
+  "limit": 80.0,
+  "window_s": 0,
+  "persist_s": 20,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "MCH-HYD1-PRESS",
+  "kind": "low",
+  "limit": 136.0,
+  "window_s": 0,
+  "persist_s": 60,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "MCH-HYD1-LEVEL",
+  "kind": "low",
+  "limit": 75.0,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "MCH-TOOL1-TORQUE",
+  "kind": "high",
+  "limit": 54.5,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "medium"
+ },
+ {
+  "sensor_id": "MCH-LINE1-CYCLE",
+  "kind": "high",
+  "limit": 33.0,
+  "window_s": 0,
+  "persist_s": 300,
+  "clear_s": 120,
+  "severity": "low"
+ },
+ {
+  "sensor_id": "MCH-LUBE1-PRESS",
+  "kind": "low",
+  "limit": 2.0,
+  "window_s": 0,
+  "persist_s": 60,
+  "clear_s": 120,
+  "severity": "medium"
+ },
+ {
+  "sensor_id": "MCH-GUARD1-STATUS",
+  "kind": "low",
+  "limit": 0.5,
+  "window_s": 0,
+  "persist_s": 10,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "AIR-HDR-P",
+  "kind": "low",
+  "limit": 5.5,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "AIR-COMP1-STATE",
+  "kind": "low",
+  "limit": 0.5,
+  "window_s": 0,
+  "persist_s": 20,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "AIR-IDLE-FLOW",
+  "kind": "high",
+  "limit": 25.0,
+  "window_s": 0,
+  "persist_s": 300,
+  "clear_s": 120,
+  "severity": "medium"
+ },
+ {
+  "sensor_id": "AIR-DRYER1-DEWPT",
+  "kind": "high",
+  "limit": 3.0,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "AIR-COMP1-DISCH-T",
+  "kind": "high",
+  "limit": 100.0,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "AIR-FILTER1-DP",
+  "kind": "high",
+  "limit": 0.7,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "low"
+ },
+ {
+  "sensor_id": "AIR-OIL-VAPOUR",
+  "kind": "high",
+  "limit": 0.1,
+  "window_s": 0,
+  "persist_s": 60,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "AIR-RECV1-P",
+  "kind": "high",
+  "limit": 8.5,
+  "window_s": 0,
+  "persist_s": 20,
+  "clear_s": 120,
+  "severity": "critical"
+ },
+ {
+  "sensor_id": "HVC-AHU1-CUR",
+  "kind": "low",
+  "limit": 1.8,
+  "window_s": 0,
+  "persist_s": 60,
+  "clear_s": 120,
+  "severity": "medium"
+ },
+ {
+  "sensor_id": "HVC-BOOTH1-VEL",
+  "kind": "low",
+  "limit": 0.3,
+  "window_s": 0,
+  "persist_s": 30,
+  "clear_s": 120,
+  "severity": "critical"
+ },
+ {
+  "sensor_id": "HVC-BOOTH1-RH",
+  "kind": "high",
+  "limit": 70.0,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "medium"
+ },
+ {
+  "sensor_id": "HVC-BOOTH1-RH",
+  "kind": "low",
+  "limit": 40.0,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "medium"
+ },
+ {
+  "sensor_id": "HVC-FILTER2-DP",
+  "kind": "high",
+  "limit": 240.0,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "low"
+ },
+ {
+  "sensor_id": "HVC-EXH1-DUCTP",
+  "kind": "low",
+  "limit": 60.0,
+  "window_s": 0,
+  "persist_s": 30,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "HVC-VOC1",
+  "kind": "high",
+  "limit": 30.0,
+  "window_s": 0,
+  "persist_s": 60,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "HVC-CHW-SUP-T",
+  "kind": "high",
+  "limit": 10.0,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "medium"
+ },
+ {
+  "sensor_id": "HVC-DAMPER3-ERR",
+  "kind": "high",
+  "limit": 20.0,
+  "window_s": 0,
+  "persist_s": 300,
+  "clear_s": 120,
+  "severity": "low"
+ },
+ {
+  "sensor_id": "STM-HDR-P",
+  "kind": "low",
+  "limit": 7.0,
+  "window_s": 0,
+  "persist_s": 300,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "STM-BOILER1-LVL",
+  "kind": "low",
+  "limit": 30.0,
+  "window_s": 0,
+  "persist_s": 20,
+  "clear_s": 120,
+  "severity": "critical"
+ },
+ {
+  "sensor_id": "STM-BOILER1-P",
+  "kind": "high",
+  "limit": 10.2,
+  "window_s": 0,
+  "persist_s": 20,
+  "clear_s": 120,
+  "severity": "critical"
+ },
+ {
+  "sensor_id": "STM-BURNER1-FLAME",
+  "kind": "low",
+  "limit": 0.5,
+  "window_s": 0,
+  "persist_s": 10,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "STM-LOSS-PCT",
+  "kind": "high",
+  "limit": 5.0,
+  "window_s": 0,
+  "persist_s": 300,
+  "clear_s": 120,
+  "severity": "medium"
+ },
+ {
+  "sensor_id": "STM-TRAP7-DT",
+  "kind": "low",
+  "limit": 10.0,
+  "window_s": 0,
+  "persist_s": 300,
+  "clear_s": 120,
+  "severity": "low"
+ },
+ {
+  "sensor_id": "STM-STACK-T",
+  "kind": "high",
+  "limit": 210.0,
+  "window_s": 0,
+  "persist_s": 300,
+  "clear_s": 120,
+  "severity": "low"
+ },
+ {
+  "sensor_id": "STM-COND-RET",
+  "kind": "low",
+  "limit": 60.0,
+  "window_s": 0,
+  "persist_s": 300,
+  "clear_s": 120,
+  "severity": "low"
+ },
+ {
+  "sensor_id": "GAS-DET1",
+  "kind": "high",
+  "limit": 10.0,
+  "window_s": 0,
+  "persist_s": 10,
+  "clear_s": 120,
+  "severity": "critical"
+ },
+ {
+  "sensor_id": "GAS-MAIN-P",
+  "kind": "low",
+  "limit": 160.0,
+  "window_s": 0,
+  "persist_s": 60,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "GAS-PAINTSTORE-LEL",
+  "kind": "high",
+  "limit": 10.0,
+  "window_s": 0,
+  "persist_s": 10,
+  "clear_s": 120,
+  "severity": "critical"
+ },
+ {
+  "sensor_id": "GAS-DIESEL-LVL",
+  "kind": "low",
+  "limit": 25.0,
+  "window_s": 0,
+  "persist_s": 60,
+  "clear_s": 120,
+  "severity": "medium"
+ },
+ {
+  "sensor_id": "GAS-FUELTANK-LVL",
+  "kind": "low",
+  "limit": 57.0,
+  "window_s": 0,
+  "persist_s": 60,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "GAS-H2-P",
+  "kind": "high",
+  "limit": 5.0,
+  "window_s": 0,
+  "persist_s": 60,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "GAS-H2-P",
+  "kind": "low",
+  "limit": 3.0,
+  "window_s": 0,
+  "persist_s": 60,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "FIR-ZONE3-ALARM",
+  "kind": "high",
+  "limit": 0.5,
+  "window_s": 0,
+  "persist_s": 10,
+  "clear_s": 120,
+  "severity": "critical"
+ },
+ {
+  "sensor_id": "FIR-SPRK-P",
+  "kind": "low",
+  "limit": 6.0,
+  "window_s": 0,
+  "persist_s": 60,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "FIR-PUMP1-AUTO",
+  "kind": "low",
+  "limit": 0.5,
+  "window_s": 0,
+  "persist_s": 30,
+  "clear_s": 120,
+  "severity": "critical"
+ },
+ {
+  "sensor_id": "FIR-TANK-LVL",
+  "kind": "low",
+  "limit": 80.0,
+  "window_s": 0,
+  "persist_s": 60,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "FIR-VESDA-ER1",
+  "kind": "high",
+  "limit": 0.5,
+  "window_s": 0,
+  "persist_s": 10,
+  "clear_s": 120,
+  "severity": "critical"
+ },
+ {
+  "sensor_id": "FIR-EXIT4-OPEN",
+  "kind": "high",
+  "limit": 0.5,
+  "window_s": 0,
+  "persist_s": 300,
+  "clear_s": 120,
+  "severity": "low"
+ },
+ {
+  "sensor_id": "FIR-EYEWASH2-FLOW",
+  "kind": "low",
+  "limit": 12.0,
+  "window_s": 0,
+  "persist_s": 30,
+  "clear_s": 120,
+  "severity": "medium"
+ },
+ {
+  "sensor_id": "EFF-ETP-PH",
+  "kind": "low",
+  "limit": 6.0,
+  "window_s": 0,
+  "persist_s": 60,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "EFF-ETP-PH",
+  "kind": "high",
+  "limit": 9.0,
+  "window_s": 0,
+  "persist_s": 60,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "EFF-OUT-COD",
+  "kind": "high",
+  "limit": 250.0,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "EFF-ETPPUMP1-RUN",
+  "kind": "low",
+  "limit": 0.5,
+  "window_s": 0,
+  "persist_s": 30,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "EFF-SUMP1-LVL",
+  "kind": "high",
+  "limit": 90.0,
+  "window_s": 0,
+  "persist_s": 60,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "EFF-OIL1",
+  "kind": "high",
+  "limit": 10.0,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "medium"
+ },
+ {
+  "sensor_id": "EFF-SLUDGEPRESS-STATE",
+  "kind": "low",
+  "limit": 0.5,
+  "window_s": 0,
+  "persist_s": 60,
+  "clear_s": 120,
+  "severity": "medium"
+ },
+ {
+  "sensor_id": "MON-TX9-LEVEL",
+  "kind": "nodata",
+  "window_s": 300,
+  "persist_s": 0,
+  "clear_s": 120,
+  "severity": "medium"
+ },
+ {
+  "sensor_id": "MON-PLC3-HB",
+  "kind": "nodata",
+  "window_s": 30,
+  "persist_s": 0,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "MON-SWITCH2-PING",
+  "kind": "low",
+  "limit": 0.5,
+  "window_s": 0,
+  "persist_s": 30,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "MON-PIPELINE-LAG",
+  "kind": "high",
+  "limit": 60.0,
+  "window_s": 0,
+  "persist_s": 60,
+  "clear_s": 120,
+  "severity": "medium"
+ },
+ {
+  "sensor_id": "MON-CAL-OVERDUE",
+  "kind": "high",
+  "limit": 0.5,
+  "window_s": 0,
+  "persist_s": 20,
+  "clear_s": 120,
+  "severity": "low"
+ },
+ {
+  "sensor_id": "MON-OT-ROGUE",
+  "kind": "high",
+  "limit": 0.5,
+  "window_s": 0,
+  "persist_s": 10,
+  "clear_s": 120,
+  "severity": "critical"
+ },
+ {
+  "sensor_id": "MON-UPS-BATT-FAULT",
+  "kind": "high",
+  "limit": 0.5,
+  "window_s": 0,
+  "persist_s": 30,
+  "clear_s": 120,
+  "severity": "medium"
+ },
+ {
+  "sensor_id": "QLT-PAINT-DEFECT",
+  "kind": "high",
+  "limit": 5.0,
+  "window_s": 0,
+  "persist_s": 120,
+  "clear_s": 120,
+  "severity": "high"
+ },
+ {
+  "sensor_id": "XSY-ALARM-RATE",
+  "kind": "high",
+  "limit": 20.0,
+  "window_s": 0,
+  "persist_s": 60,
+  "clear_s": 120,
+  "severity": "medium"
+ }
+]

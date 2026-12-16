@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 from simulator.engine import simulate
 from simulator.factory import build_factory
 from simulator.models import Fault, GroundTruth, SimulationRun
+from simulator.plant import plant_scenarios
 
 DEFAULT_START = datetime(2026, 1, 5, 8, 0, 0)   # fixed, so runs are reproducible
 DEFAULT_DURATION_S = 2 * 3600
@@ -79,7 +80,8 @@ def _wtr_05(t):
 
 def _tmp_02(t):
     """Paint oven zone 1 cools 30 C over 5 minutes."""
-    return ([Fault("drift", "TMP-OVEN-Z1", t, params={"delta": -30.0, "ramp_s": 300})],
+    # the backup probe in the same zone sees the same cooling
+    return ([Fault("drift", z, t, params={"delta": -30.0, "ramp_s": 300}) for z in ("TMP-OVEN-Z1", "TMP-OVEN-Z1B")],
             dict(system="temperature", problem="Paint oven too cold",
                  location="Paint oven - zone 1", root_cause="Burner failure or low gas pressure in zone 1"))
 
@@ -113,7 +115,7 @@ def _xsy_01(t):
     faults += [Fault("set_value", sid, t, params={"value": 0.1})
                for sid in ("WTR-L3-P1", "WTR-L3-P2", "WTR-L3-P3", "WTR-L3-P4")]
     faults += [Fault("drift", z, t, params={"delta": -40.0, "ramp_s": 120})
-               for z in ("TMP-OVEN-Z1", "TMP-OVEN-Z2")]
+               for z in ("TMP-OVEN-Z1", "TMP-OVEN-Z1B", "TMP-OVEN-Z2")]
     return faults, dict(system="cross-system", problem="Power failure causing multi-system alarms",
                         location="Multiple systems (earliest event: Feeder 2 (body shop))",
                         root_cause="Power failure on feeder 2 stopping the water pumps and oven burners")
@@ -124,6 +126,7 @@ SCENARIOS = {"WTR-01": _wtr_01, "WTR-03": _wtr_03, "WTR-05": _wtr_05,
              "TMP-01": _tmp_01, "TMP-02": _tmp_02,
              "MCH-01": _mch_01, "MCH-08": _mch_08, "MON-02": _mon_02,
              "XSY-01": _xsy_01}
+SCENARIOS.update(plant_scenarios())
 
 
 def run_normal(seed: int = 0, start: datetime = DEFAULT_START,

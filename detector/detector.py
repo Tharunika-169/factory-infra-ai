@@ -25,6 +25,7 @@ class _RuleState:
         self.true_since: datetime | None = None
         self.false_since: datetime | None = None
         self.active = False
+        self.last_seen: datetime | None = None   # nodata rules
 
 
 class Detector:
@@ -33,19 +34,51 @@ class Detector:
         for rule in (rules if rules is not None else default_rules()):
             self._states.setdefault(rule.sensor_id, []).append(_RuleState(rule))
         self._count = 0
+        self._latest: dict[str, float] = {}      # newest value per sensor (for diff rules)
+        self._meta: dict[str, Reading] = {}      # last full reading per sensor (describes silent ones)
+        self._nodata = [st for sts in self._states.values() for st in sts if st.rule.kind == "nodata"]
 
     def update(self, ts: datetime, readings: list[Reading]) -> list[Alert]:
         alerts = []
+        for r in readings:
+            self._latest[r.sensor_id] = r.value
+            self._meta[r.sensor_id] = r
         for r in readings:
             for st in self._states.get(r.sensor_id, []):
                 alert = self._step(st, ts, r)
                 if alert:
                     alerts.append(alert)
+        alerts.extend(self._silent_sensors(ts, {r.sensor_id for r in readings}, readings))
         return alerts
+
+    def _silent_sensors(self, ts: datetime, seen: set[str], readings: list[Reading]) -> list[Alert]:
+        """nodata rules: alert when a sensor sends nothing for window_s."""
+        out = []
+        for st in self._nodata:
+            rule = st.rule
+            if st.last_seen is None or rule.sensor_id in seen:
+                st.last_seen = ts
+                st.active = False
+                continue
+            if rule.sensor_id not in self._meta:
+                continue                      # never heard from it: nothing to describe
+            if not st.active and (ts - st.last_seen).total_seconds() >= rule.window_s:
+                st.active = True
+                self._count += 1
+                out.append(Alert(
+                    alert_id=f"ALT-{self._count:04d}", raised_at=ts, started_at=st.last_seen,
+                    system=self._meta[rule.sensor_id].system, sensor_id=rule.sensor_id,
+                    location=self._meta[rule.sensor_id].location, metric=self._meta[rule.sensor_id].metric,
+                    unit=self._meta[rule.sensor_id].unit, rule="nodata", value=0.0, limit=float(rule.window_s),
+                    message=f"{self._meta[rule.sensor_id].location}: no data for {rule.window_s}s (sensor offline?)",
+                    severity=rule.severity))
+        return out
 
     # --- one rule, one reading ---
     def _step(self, st: _RuleState, ts: datetime, r: Reading) -> Alert | None:
         rule = st.rule
+        if rule.kind == "nodata":
+            return None
         st.history.append((ts, r.value))
         keep = rule.window_s + 1
         while (ts - st.history[0][0]).total_seconds() > keep:
@@ -73,6 +106,9 @@ class Detector:
             return value > rule.limit
         if rule.kind == "low":
             return value < rule.limit
+        if rule.kind == "diff":
+            other = self._latest.get(rule.other)
+            return other is not None and abs(value - other) > rule.limit
         oldest_ts, oldest_value = st.history[0]
         covered = (ts - oldest_ts).total_seconds() >= rule.window_s
         if rule.kind == "rate":
@@ -89,6 +125,7 @@ class Detector:
             "low": f"{r.metric} {r.value} {r.unit} is below {rule.limit}",
             "rate": f"{r.metric} changed by more than {rule.limit} {r.unit} within {rule.window_s}s",
             "flatline": f"{r.metric} has not changed for {rule.window_s}s (sensor stuck?)",
+            "diff": f"{r.metric} {r.value} {r.unit} differs from its twin sensor {rule.other} by more than {rule.limit}",
         }[rule.kind]
         return Alert(
             alert_id=f"ALT-{self._count:04d}", raised_at=ts, started_at=st.true_since,

@@ -24,9 +24,9 @@ Only the diagnosis step uses an LLM. Persistence ("abnormal for 2 min") avoids f
 - M2 Detector (threshold, rate of change, flatline, persistence; no false alarms on 24 h of normal data): DONE
 - M3 Water agent (RAG runbooks + LLM diagnosis; tests use a fake LLM): DONE
 - M4 All agents + router: DONE
-- M5 End-to-end tests over the catalogue (one test per catalogue ID; 12 simulated and passing, 91 skipped with a reason): DONE for the framework, coverage 12/103
+- M5 End-to-end tests over the catalogue (one test per catalogue ID): DONE, all 103 catalogue scenarios are simulated and pass end to end
 - M5+ Live operation (dispatcher, parallel runner, grouping, cross-system, report store and approval page, real LLM connectors): DONE
-- M6 Real-data readiness: data source is swappable; thresholds marked "to tune"
+- M6 Real-data readiness: DONE as far as it can be without the plant: feed parser with data-quality counters, tag map, SQLite historian, always-on monitor, rules in JSON, engineer review sheets, LLM quality evaluator. NOT done: a driver for the plant's own protocol (OPC UA / MQTT / historian API) and the engineers' review itself.
 
 Test layers: (A) detector tests, plain code; (B) agent tests with a fake LLM; (C) a few end-to-end tests with the real LLM.
 
@@ -98,21 +98,41 @@ Full chain now works on the simulator: sensors -> detector -> router -> agent ->
 - `scripts/run_demo.py <scenario> --llm fake|open|groq|grok|real`: runs the whole live chain and saves reports. Verified live with Groq on WTR-01 and XSY-01: correct location and sensible steps.
 - Whole suite: 315 passed, 92 skipped (91 unsimulated scenarios plus 1 live Claude test needing a key).
 
-## Coverage (12 of 103 simulated)
-Water 3/12, Electricity 3/13, Cross-System 1/?, Temperature 2/10, Machinery 2/12, Monitoring 1/8, all other systems 0 (Compressed Air, HVAC, Boiler & Steam, Gas & Fuel, Fire & Safety, Wastewater, Cross-System).
-Likely blockers for the other 93 (heuristic): 42 need more numeric sensors, 38 need on/off or status signals (pump running, breaker open, alarm active), 8 need non-sensor data (heartbeat, logs, registers), 5 need cross-system correlation. 12 of the 15 still-missing CRITICAL scenarios need status signals.
+## What was built after "live operation": M5 completed, M6
+M5 completion (all 103 catalogue scenarios simulated; `pytest` has no scenario skips):
+- `simulator/plant.py`: ONE table, one row per remaining scenario (87 rows + 4 cross-system). Each row gives the sensor, normal values, the fault, the detector rule(s), the answer key and the runbook text. From it come the sensors (`build_factory`), the rules (`default_rules`), the scenarios (`SCENARIOS`) and the runbooks (`python -m scripts.build_runbooks`, never overwrites hand-edited files). Status signals are plain numbers (1 = running/healthy, 0 = stopped/tripped; alarms the other way round) with noise 0.
+- New fault kind `dropout` (readings stop). New detector rule kinds: `nodata` (no readings for N s) and `diff` (differs from a twin sensor by more than a limit). Status signals need nothing special: a `low`/`high` rule on the 0/1 value.
+- New agents/systems: `utilities` (compressed air, HVAC, steam), `safety` (gas, fire), `effluent` (catalogue says Water Agent), `quality` (paint defects, only seen inside a cross-system incident). All are the generic `SensorAgent` with their own runbook folder. `WaterDesk` in `agents/router.py` sends line-3 pressure incidents to `WaterAgent` and every other water incident (pumps, tanks, quality, cooling water) to the generic agent.
+- `SensorAgent` now also: puts the LOCATION into the runbook search, judges a step change as "sudden" from the data (no rate rule needed), and describes a silent sensor.
+- RAG now weights rare words more (a simple IDF), because ~100 runbooks made plain word counts tie.
+- Cross-system: `agents/correlation.py` has `PATTERNS` (cooling -> machine heat XSY-02, air loss -> line stop XSY-03, water quality -> paint defects XSY-04) next to the power rule (XSY-01); the dispatcher links them live (`_link_patterns`). XSY-05 (alarm flood) is one sensor, the alarm rate, handled by the cross-system agent. The cross-system agent orders events by when they BEGAN, not when they were confirmed.
+- The twin oven probe `TMP-OVEN-Z1B` exists for TMP-10; TMP-02 and XSY-01 also fault it (a real cooling shows on both probes).
+
+M6 (real-data readiness):
+- `agents/feed.py`: `FeedParser` (CSV `timestamp,tag,value`; tag map JSON for the plant's own tag names, scale/offset for units; drops and COUNTS unknown tags, bad values, bad timestamps, duplicates, out-of-order rows in `FeedStats`), `CsvTail` (follows a growing file, reads complete lines only).
+- `agents/historian.py`: `SqliteHistorian` (agents read their windows from it; keeps 7 days by default).
+- `agents/live.py`: `LiveMonitor` (parser output -> historian -> detector -> dispatcher -> agents -> store; driven by data timestamps). `python -m scripts.monitor --feed file.csv [--follow] --llm groq`.
+- `detector/config.py`: rules as JSON with strict validation; `python -m scripts.export_rules` writes `config/rules.json` (124 rules); the monitor takes `--rules`.
+- `python -m scripts.review_pack` writes `docs/review/rules_review.csv` and `runbooks_review.csv` with empty ENGINEER columns: THE SHEETS TO SEND TO THE PLANT ENGINEERS.
+- `agents/evaluation.py` + `python -m scripts.eval_llm --llm groq`: layer C. Scores a real LLM on every scenario (usable reply, location, retrieved runbook, cause keyword) and writes `docs/llm_eval_<llm>.csv`. The cause check is a keyword floor, not a judge; read the replies too.
+- `OpenLLM` retries on 429/5xx; the report page can require a token (`--token` or `REPORTS_TOKEN`).
+- Not built on purpose: approving a report does not DO anything to the plant (it only records the decision); no login system beyond the shared token; no OPC UA/MQTT/historian driver (needs the real plant to build and test against).
+
+## Coverage
+All 103 catalogue scenarios are simulated; `python -m scripts.catalogue_coverage` shows 103/103. Remember WHAT that means: each scenario is a synthetic fault on ONE (sometimes two) stand-in signals I invented, caught by an EXAMPLE rule. It proves the chain works; it does not prove the rules or runbooks are right for the real plant.
 
 ## Status and open items
-- M1 to M5 and the live-operation work are committed on main.
-- Stuck-sensor routing is decided: frozen sensors go to monitoring, whose neighbour check decides the wording. The catalogue still lists other agents for WTR-12 / TMP-10.
-- Catalogue detection rules differ from ours; all are marked "calibrate". Examples: MON-02 says variance 0 for 30 min (ours alerts after 5 min); PWR-01 says kW > 130% of 15-min rolling average (ours is a fixed limit of 230 plus a rate rule); MCH-08 says vibration up 20% per week (ours uses a limit of 4.5). Align when engineers review.
-- LLM provider is the user's choice (they use Groq's free tier). Layer C tests (real-LLM answer quality over many scenarios) are NOT written; only 2 scenarios were checked by eye. Small open models may break the JSON format; the agent then falls back to a code-only report.
-- No Utilities or Safety agents yet (24 and 13 catalogue scenarios); the router has no entry for them, so those incidents would get a flagged "no agent" report.
-- The simulator only makes numeric sensor values. It cannot yet produce status/boolean signals, missing-data (heartbeat) signals or cross-system events.
-- RAG is plain word matching; ties are decided by file order, so runbook wording matters. Embeddings would be sturdier. It also returns the top 2 even if the 2nd is only loosely related.
-- Fake-LLM tests check the plumbing (right facts and runbook reach the prompt, no answer key leaks, output parsed), NOT real LLM quality.
-- Thresholds, runbooks, gaps and sizes are example values. The user planned to send the spreadsheet to maintenance, utilities, electrical and safety engineers for review.
+- Everything up to and including M5 completion and M6 is built; commit state: see `git log`.
+- WTR-12 and TMP-10 are simulated through their "out of physical range" and "differs from twin sensor" branches, so they are water / temperature incidents, not monitoring. A FROZEN flow or temperature sensor still goes to monitoring (MON-02).
+- Catalogue detection rules differ from ours; all are marked "calibrate". Examples: MON-02 says variance 0 for 30 min (ours alerts after 5 min); PWR-01 says kW > 130% of 15-min rolling average (ours is a fixed limit plus a rate rule); MCH-08 says +20%/week (ours a limit). Several slow catalogue rules (30 min to 1 h) are shortened to minutes so a 2 h simulation can show them. Align with the engineers' review sheets.
+- Combined catalogue conditions ("flow < 1 while pump ON") are simulated on the one signal that shows the effect; combining signals in a rule is not built.
+- RAG is word matching with IDF weights; the 2nd runbook returned can be loosely related. Embeddings would be sturdier but are not needed yet.
+- Fake-LLM tests check plumbing, not LLM quality. Quality is measured with `scripts.eval_llm` against a real LLM. FIRST RESULT (Groq free tier, `openai/gpt-oss-120b`, seed 0, results in `docs/llm_eval_groq.csv`): 98 of 103 pass all checks. 2 (XSY-02, XSY-03) were never scored: the free tier allows only 100 requests a day (re-run with `--merge XSY-02 XSY-03` after the limit resets). 3 fail the keyword check although the answers were reasonable: STM-07 and TMP-04 (right causes, different words: "fouling" vs "fouled", "AC" vs "air-conditioning") and XSY-05 (the LLM named a different place than the code, so a warning was recorded, and said "common issue" not "common cause"). So: no wrong diagnosis seen, but the keyword check is a rough floor.
+- Thresholds, runbooks, gaps and sizes are all EXAMPLES. NEXT HUMAN STEP: send `docs/review/*.csv` to the engineers.
 - `docs/project-overview.html` explains the project for newcomers; keep its roadmap statuses current.
 
 ## Next step
-Grow coverage, biggest unlock first: (0) Write layer C tests with a real LLM and measure quality across all simulated scenarios. (1) teach the simulator STATUS signals (on/off, open/closed, alarm active, mode) and MISSING-DATA / heartbeat signals, with detector rules for them (state change without command, no data for N minutes). That unlocks most of the 38 + 8 pending scenarios, including most critical ones (PWR-03, PWR-09, GAS-01, FIR-01 ...). (2) Add Utilities and Safety agents with runbooks and register them in `build_router`. (3) Add scenarios in batches, one catalogue system at a time, one row each in `tests/expectations.py`; watch the skip count fall (`pytest -q`). (4) More cross-system patterns beyond XSY-01. Then M6 (real-data readiness) and picking the LLM provider.
+1. Engineers review `docs/review/rules_review.csv` and `runbooks_review.csv`; put confirmed limits into `config/rules.json`, fix the runbook `.md` files.
+2. Get a real export (CSV `timestamp,tag,value`) from the plant historian, write the tag map, run `python -m scripts.monitor --feed export.csv --tag-map map.json --rules config/rules.json --llm groq`, and look at what is dropped (`FeedStats`) and what alarms.
+3. When the plant's protocol is known (OPC UA / MQTT / historian API), write a small driver that appends to the same CSV or calls `LiveMonitor.process()`.
+4. Keep growing runbooks and rules from real incidents; add combined conditions; consider embeddings for RAG once the runbook set is big.

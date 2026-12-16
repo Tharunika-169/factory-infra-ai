@@ -1,5 +1,5 @@
 # Oven zone overheating
-Symptoms: temperature high above the limit, gradual drift, trend slowly rising, persistent still abnormal.
+Symptoms: Paint oven zone temperature high above the limit, gradual drift, trend slowly rising worsening, persistent still abnormal.
 Likely causes: burner control fault, thermocouple drift, stuck fuel valve, failed temperature controller.
 Steps:
 1. Compare the zone temperature with the neighbouring zone and the controller setpoint.

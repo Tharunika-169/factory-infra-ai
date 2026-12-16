@@ -1,5 +1,5 @@
 # Oven zone too cold
-Symptoms: temperature low below the limit, gradual drift, trend slowly falling, persistent still abnormal, zone not reaching the setpoint.
+Symptoms: Paint oven zone temperature low below the limit, gradual drift, trend slowly falling worsening, persistent still abnormal, zone not reaching the setpoint.
 Likely causes: burner not firing, gas supply problem, heater element failure, door or damper left open.
 Steps:
 1. Check burner status and gas supply.

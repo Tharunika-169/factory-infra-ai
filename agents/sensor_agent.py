@@ -16,6 +16,16 @@ from agents.incident import Incident
 
 BASELINE_S = 3600       # typical value = median of the hour before the problem...
 BASELINE_GAP_S = 300    # ...ending 5 minutes before it (so a slow drift doesn't pollute it)
+STEP_LOOKBACK_S = 60    # a 'step' is judged from a minute before the alert...
+STEP_READINGS = 3       # ...as the biggest change over this many readings (about 30 s)
+STEP_FRACTION = 0.5     # a jump of half the whole excursion or more = sudden (EXAMPLE, to tune)
+
+
+def _has_step(values: list[float], excursion: float) -> bool:
+    if excursion <= 0 or len(values) <= STEP_READINGS:
+        return False
+    biggest = max(abs(values[i + STEP_READINGS] - values[i]) for i in range(len(values) - STEP_READINGS))
+    return biggest >= STEP_FRACTION * excursion
 
 
 class SensorAgent(BaseAgent):
@@ -37,6 +47,7 @@ class SensorAgent(BaseAgent):
             first = alerts_[0]
             places.append(first.location + self.location_suffix)
             words.append(first.metric)
+            words.append(first.location)      # the place is part of what the runbook describes
             line, extra = self._describe(sensor_id, alerts_, incident)
             lines.append(line)
             words.extend(extra)
@@ -53,6 +64,10 @@ class SensorAgent(BaseAgent):
         latest = values[-1]
         unit, name = first.unit, f"{first.location} {first.metric}"
 
+        if "nodata" in rules:
+            return (f"{name}: no readings for {int(first.limit)} s since {start:%H:%M:%S}; shape: silent",
+                    ["no data offline silent missing signal readings stopped"])
+
         if "flatline" in rules:
             t = f" (typical {typical:.1f})" if typical is not None else ""
             return (f"{name}: frozen at {latest:.1f} {unit}{t}; shape: frozen",
@@ -62,6 +77,9 @@ class SensorAgent(BaseAgent):
         if typical is None:
             return f"{name}: latest {latest:.1f} {unit}, no baseline available; shape: {shape}", []
         peak = max(values, key=lambda v: abs(v - typical))
+        if shape == "gradual" and _has_step(self.source.window(
+                sensor_id, start - timedelta(seconds=STEP_LOOKBACK_S), incident.raised_at), abs(peak - typical)):
+            shape = "sudden"        # no rate rule on this sensor, but the data jumped
         recovered = abs(latest - typical) <= 0.5 * abs(peak - typical)
         words = ["high above" if peak > typical else "low below"]
         trend = "rising" if peak > typical else "falling"

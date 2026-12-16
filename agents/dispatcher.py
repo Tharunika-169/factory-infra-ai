@@ -20,7 +20,7 @@ from concurrent.futures import Future
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from agents.correlation import XSY_WINDOW_S, correlate
+from agents.correlation import XSY_WINDOW_S, correlate, link_patterns
 from agents.incident import DEFAULT_GAP_S, Incident, asset_of, routing_system
 from agents.report import Report
 from detector.alert import Alert
@@ -94,7 +94,7 @@ class Dispatcher:
 
     # ---------- the clock ----------
     def tick(self, ts: datetime) -> list[Dispatch]:
-        out = self._correlate(ts)
+        out = self._correlate(ts) + self._link_patterns(ts)
         if self._power_may_be_spreading(ts):
             return out                                  # wait and see before sending the rest
         out += [self._send(inc, ts, "update" if inc.reported else "initial")
@@ -104,7 +104,7 @@ class Dispatcher:
 
     def flush(self, ts: datetime) -> list[Dispatch]:
         """End of stream: settle any cross-system question, then send whatever is still waiting."""
-        out = self._correlate(ts, force=True)
+        out = self._correlate(ts, force=True) + self._link_patterns(ts)
         out += [self._send(inc, ts, "update" if inc.reported else "initial")
                 for inc in self._open.values() if inc.pending_since]
         return out
@@ -128,6 +128,17 @@ class Dispatcher:
                 continue
             cross = merged[0]
             for inc in live:       # the members are now part of the cross-system incident
+                if all(a in cross.alerts for a in inc.alerts):
+                    inc.absorbed, inc.pending_since, inc.reported = True, None, True
+            out.append(self._run(cross, ts, "cross-system"))
+        return out
+
+    def _link_patterns(self, ts: datetime) -> list[Dispatch]:
+        """Known cause -> effect pairs (cooling -> machine heat, air -> line stop, water -> defects)."""
+        live = [i for i in self._open.values() if not i.absorbed and i.system not in ("monitoring", "cross-system")]
+        out = []
+        for cross in [m for m in link_patterns([i.snapshot() for i in live]) if m.system == "cross-system"]:
+            for inc in live:
                 if all(a in cross.alerts for a in inc.alerts):
                     inc.absorbed, inc.pending_since, inc.reported = True, None, True
             out.append(self._run(cross, ts, "cross-system"))

@@ -18,13 +18,29 @@ from agents.rag import RunbookStore
 from agents.report import Report
 from agents.sensor_agent import SensorAgent
 from agents.water_agent import WaterAgent
+from agents.water_config import LINES
 from detector.alert import Alert
 
 RUNBOOK_ROOT = Path(__file__).resolve().parent / "runbooks"
 
 
+class WaterDesk:
+    """Water incidents: the line-3 pressure agent when line-3 pressure/flow sensors are involved,
+    otherwise the generic sensor agent (pumps, tanks, water quality, cooling water ...)."""
+    system = "water"
+
+    def __init__(self, line_agent: BaseAgent, general_agent: BaseAgent):
+        self.line_agent, self.general_agent = line_agent, general_agent
+        self._line_sensors = {sid for line in LINES.values()
+                              for sid in [label[0] for label in line["pressure"]] + [line["flow"]]}
+
+    def investigate(self, incident: Incident) -> Report:
+        agent = self.line_agent if set(incident.sensor_ids) & self._line_sensors else self.general_agent
+        return agent.investigate(incident)
+
+
 class Router:
-    def __init__(self, agents: dict[str, BaseAgent]):
+    def __init__(self, agents: dict[str, BaseAgent]):   # anything with .investigate(incident)
         self.agents = agents
 
     def handle(self, alerts: list[Alert]) -> list[Report]:
@@ -55,7 +71,12 @@ def build_router(llm: LLM, source: DataSource, runbook_root: Path = RUNBOOK_ROOT
         return RunbookStore.from_folder(runbook_root / name)
 
     return Router({
-        "water": WaterAgent(llm, source, books("water")),
+        "water": WaterDesk(WaterAgent(llm, source, books("water")),
+                           SensorAgent("water", "water-systems expert", llm, source, books("water"))),
+        "effluent": SensorAgent("effluent", "effluent-treatment expert", llm, source, books("effluent")),
+        "utilities": SensorAgent("utilities", "utilities expert (compressed air, HVAC, steam)", llm, source, books("utilities")),
+        "safety": SensorAgent("safety", "industrial-safety expert (gas, fire)", llm, source, books("safety")),
+        "quality": SensorAgent("quality", "quality-engineering expert", llm, source, books("quality")),
         "electricity": SensorAgent("electricity", "electrical-systems expert", llm, source, books("electricity")),
         "temperature": SensorAgent("temperature", "process-heating expert", llm, source, books("temperature")),
         "machinery": SensorAgent("machinery", "machinery-reliability expert", llm, source, books("machinery")),

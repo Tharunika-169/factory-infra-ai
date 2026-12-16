@@ -1,5 +1,5 @@
 # Power outage on a feeder
-Symptoms: power low below the limit, sudden jump spike, drops to zero, persistent still abnormal, the feeder lost supply.
+Symptoms: Feeder 2 (body shop) feeder power low below the limit, sudden jump spike, drops to zero, persistent still abnormal, the feeder lost supply.
 Likely causes: grid failure, main breaker trip, feeder fault, substation problem.
 Steps:
 1. Check the incoming breaker and the feeder's own breaker.

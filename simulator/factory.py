@@ -8,11 +8,16 @@ Water line 3 is laid out in flow order, so a blockage can be located:
 NOTE: all 'normal' numbers here are EXAMPLES. Real plant values replace them later.
 """
 from simulator.models import SensorSpec
+from simulator.plant import plant_sensors
 
 WATER_PRESSURE_ORDER = ["WTR-L3-P1", "WTR-L3-P2", "WTR-L3-P3", "WTR-L3-P4"]
 
 
 def build_factory() -> list[SensorSpec]:
+    return core_sensors() + plant_sensors()
+
+
+def core_sensors() -> list[SensorSpec]:
     return [
         # --- water, line 3 ---
         SensorSpec("WTR-L3-P1", "water", "Line 3 - P1 (after pump)", "pressure", "bar", 4.0, 0.05, min_value=0),

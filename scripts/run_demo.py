@@ -10,7 +10,7 @@ import argparse
 from agents.data_source import ListDataSource
 from agents.dispatcher import Dispatcher
 from agents.env import load_env
-from agents.llm import FakeLLM
+from agents.llm_choice import CHOICES, make_llm
 from agents.pipeline import run_live
 from agents.report_store import ReportStore
 from agents.router import build_router
@@ -22,32 +22,14 @@ from simulator.scenarios import SCENARIOS, run_scenario
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("scenario", choices=sorted(SCENARIOS))
-    ap.add_argument("--llm", choices=["fake", "open", "groq", "grok", "real"], default="fake")
+    ap.add_argument("--llm", choices=CHOICES, default="fake")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--db", default="data/reports.db")
     args = ap.parse_args()
     load_env()                      # reads keys from the .env file, if there is one
 
-    if args.llm == "open":
-        from agents.open_llm import OpenLLM
-        llm = OpenLLM()
-        print(f"Using a free open-source LLM: {llm.model} at {llm.base_url}")
-    elif args.llm == "groq":
-        from agents.open_llm import OpenLLM
-        llm = OpenLLM.groq()
-        print(f"Using Groq (free tier, open model): {llm.model}")
-    elif args.llm == "grok":
-        from agents.open_llm import OpenLLM
-        llm = OpenLLM.grok()
-        print(f"Using Grok (xAI): {llm.model}")
-    elif args.llm == "real":
-        from agents.anthropic_llm import AnthropicLLM
-        llm = AnthropicLLM()
-        print(f"Using the real LLM: {llm.model}")
-    else:
-        from tests.fakes import diagnose_generic
-        llm = FakeLLM(diagnose_generic)
-        print("Using the FAKE LLM (it copies from the prompt)")
+    llm, description = make_llm(args.llm)
+    print(f"Using {description}")
 
     run = run_scenario(args.scenario, seed=args.seed)
     store = ReportStore(args.db)

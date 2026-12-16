@@ -14,6 +14,7 @@ Uses only the standard library, so there is nothing extra to install.
 """
 import json
 import os
+import time
 import urllib.error
 import urllib.request
 
@@ -23,13 +24,15 @@ DEFAULT_MODEL = "llama3.1"
 
 class OpenLLM:
     def __init__(self, model: str | None = None, base_url: str | None = None,
-                 api_key: str | None = None, timeout_s: float = 120, opener=None):
+                 api_key: str | None = None, timeout_s: float = 120, opener=None, retries: int = 3,
+                 sleep=time.sleep):
         env = os.environ.get
         self.model = model or env("FACTORY_LLM_MODEL", DEFAULT_MODEL)
         self.base_url = (base_url or env("FACTORY_LLM_BASE_URL", DEFAULT_BASE_URL)).rstrip("/")
         self.api_key = api_key if api_key is not None else env("FACTORY_LLM_API_KEY", "")
         self.timeout_s = timeout_s
         self._open = opener or urllib.request.urlopen
+        self.retries, self._sleep = retries, sleep
 
     def complete(self, prompt: str) -> str:
         body = json.dumps({"model": self.model, "temperature": 0,
@@ -38,12 +41,18 @@ class OpenLLM:
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
         request = urllib.request.Request(f"{self.base_url}/chat/completions", body, headers)
-        try:
-            with self._open(request, timeout=self.timeout_s) as response:
-                data = json.loads(response.read())
-        except urllib.error.HTTPError as err:       # show the server's own explanation
-            detail = err.read().decode(errors="replace")[:300]
-            raise RuntimeError(f"HTTP {err.code} from {self.base_url}: {detail}") from None
+        for attempt in range(self.retries + 1):
+            try:
+                with self._open(request, timeout=self.timeout_s) as response:
+                    data = json.loads(response.read())
+                break
+            except urllib.error.HTTPError as err:
+                detail = err.read().decode(errors="replace")[:300]
+                if err.code in (429, 500, 502, 503, 504) and attempt < self.retries:
+                    wait = err.headers.get("retry-after") if err.headers else None
+                    self._sleep(min(float(wait), 60) if wait and wait.replace(".", "").isdigit() else 2 ** attempt * 2)
+                    continue          # busy or rate-limited: wait and try again
+                raise RuntimeError(f"HTTP {err.code} from {self.base_url}: {detail}") from None
         return data["choices"][0]["message"].get("content") or ""
 
     @classmethod

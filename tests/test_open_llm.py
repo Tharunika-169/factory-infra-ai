@@ -61,3 +61,25 @@ def test_groq_preset_uses_groq_endpoint_and_key(monkeypatch):
     L.groq(opener=fake_opener("ok", seen)).complete("x")
     assert seen[0][0].full_url == "https://api.groq.com/openai/v1/chat/completions"
     assert seen[0][0].get_header("Authorization") == "Bearer g"
+
+
+def test_a_busy_server_is_retried_and_a_real_error_is_explained():
+    import urllib.error
+    calls = []
+
+    def opener(request, timeout):
+        calls.append(1)
+        if len(calls) < 3:
+            raise urllib.error.HTTPError("u", 429, "busy", {"retry-after": "1"}, io.BytesIO(b"slow down"))
+        return Reply(json.dumps({"choices": [{"message": {"content": "ok"}}]}).encode())
+
+    naps = []
+    llm = OpenLLM(model="m", base_url="http://x", api_key="", opener=opener, sleep=naps.append)
+    assert llm.complete("hi") == "ok" and len(calls) == 3 and naps == [1.0, 1.0]
+
+    def broken(request, timeout):
+        raise urllib.error.HTTPError("u", 400, "bad", {}, io.BytesIO(b'{"error":"bad model"}'))
+
+    import pytest
+    with pytest.raises(RuntimeError, match="bad model"):
+        OpenLLM(model="m", base_url="http://x", api_key="", opener=broken, sleep=lambda s: None).complete("hi")

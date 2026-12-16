@@ -6,7 +6,8 @@ import pytest
 from detector.detector import detect
 from simulator.scenarios import (DEFAULT_START, SCENARIOS, run_normal, run_scenario)
 
-SEEDS = [0, 1, 2, 3, 4]
+SEEDS = [0, 1, 2, 3, 4]          # for the 24 h normal-day check
+SCENARIO_SEEDS = [0, 1, 2]       # 103 scenarios x seeds: keep the suite quick
 
 
 # ---------- no false alarms ----------
@@ -20,7 +21,7 @@ def test_24h_of_normal_data_raises_no_alerts(seed):
 # ---------- every injected fault is caught ----------
 
 @pytest.mark.parametrize("scenario_id", sorted(SCENARIOS))
-@pytest.mark.parametrize("seed", SEEDS)
+@pytest.mark.parametrize("seed", SCENARIO_SEEDS)
 def test_every_scenario_raises_an_alert_on_the_right_sensors(scenario_id, seed):
     run = run_scenario(scenario_id, seed=seed)
     alerts = detect(run.readings)

@@ -1,6 +1,7 @@
 """Generates readings: normal behaviour first, then injected faults on top."""
 import math
 import random
+from functools import lru_cache
 from datetime import datetime, timedelta
 
 from simulator.faults import apply_fault
@@ -24,6 +25,11 @@ def normal_values(spec: SensorSpec, start: datetime, n: int, step_s: int,
     return values
 
 
+@lru_cache(maxsize=4096)
+def _cached_normal(spec: SensorSpec, start: datetime, n: int, step_s: int, seed: int) -> tuple[float, ...]:
+    return tuple(normal_values(spec, start, n, step_s, random.Random(f"{seed}-{spec.sensor_id}")))
+
+
 def simulate(sensors: list[SensorSpec], faults: list[Fault], start: datetime,
              duration_s: int, step_s: int, seed: int) -> list[Reading]:
     """Return every reading of every sensor, sorted by time.
@@ -40,13 +46,14 @@ def simulate(sensors: list[SensorSpec], faults: list[Fault], start: datetime,
 
     readings: list[Reading] = []
     for spec in sensors:
-        values = normal_values(spec, start, n, step_s,
-                               random.Random(f"{seed}-{spec.sensor_id}"))
+        values = list(_cached_normal(spec, start, n, step_s, seed))
         fault_rng = random.Random(f"{seed}-{spec.sensor_id}-faults")
         for f in faults:
             if f.sensor_id == spec.sensor_id:
                 values = apply_fault(values, f, spec, step_s, fault_rng)
         for i, v in enumerate(values):
+            if v is None:            # a dropout: the sensor sent nothing
+                continue
             readings.append(Reading(start + timedelta(seconds=i * step_s),
                                     spec.sensor_id, spec.system, spec.location,
                                     spec.metric, spec.unit, round(v, 3)))

@@ -4,3 +4,5 @@ __pycache__/
 data/generated/
 .env
 data/reports.db
+data/history.db
+data/real/

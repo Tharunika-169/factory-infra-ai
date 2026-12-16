@@ -8,6 +8,7 @@ Fault kinds (params in brackets):
   drift        slowly ramps up/down, then holds         (delta, ramp_s)
   flatline     sensor freezes on its last good value    ()
   noise_burst  extra jitter, like loose wiring          (factor)
+  dropout      readings stop arriving (None = no data)   ()
 """
 import random
 
@@ -22,8 +23,8 @@ def _clamp(value: float, spec: SensorSpec) -> float:
     return value
 
 
-def apply_fault(values: list[float], fault: Fault, spec: SensorSpec,
-                step_s: int, rng: random.Random) -> list[float]:
+def apply_fault(values: list[float | None], fault: Fault, spec: SensorSpec,
+                step_s: int, rng: random.Random) -> list[float | None]:
     out = list(values)
     first = fault.start_s // step_s
     last = len(out) if fault.duration_s is None else min(
@@ -33,6 +34,9 @@ def apply_fault(values: list[float], fault: Fault, spec: SensorSpec,
     for i in range(first, last):
         elapsed = (i - first) * step_s
         v = out[i]
+        if fault.kind == "dropout":
+            out[i] = None
+            continue
         if fault.kind == "set_value":
             target = fault.params["value"]
             v = target + rng.gauss(0, spec.noise * fault.params.get("noise_factor", 0.1))

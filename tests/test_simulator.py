@@ -41,8 +41,8 @@ def test_normal_values_stay_near_their_base():
     for spec in build_factory():
         values = [r.value for r in series(run, spec.sensor_id)]
         mean = statistics.mean(values)
-        assert abs(mean - spec.base) < 0.1 * spec.base, spec.sensor_id
-        assert max(values) < spec.base + 7 * spec.noise + spec.base * spec.daily_amplitude, spec.sensor_id
+        assert abs(mean - spec.base) <= 0.1 * abs(spec.base), spec.sensor_id
+        assert max(values) <= spec.base + 7 * spec.noise + abs(spec.base) * spec.daily_amplitude, spec.sensor_id
 
 
 def test_readings_are_in_time_order():

@@ -2,9 +2,11 @@
 
 ALL LIMITS ARE EXAMPLES ("to tune"). Real plant limits come from engineers later.
 
-kind:       high | low | rate | flatline
+kind:       high | low | rate | flatline | nodata | diff
 limit:      high/low -> the value limit;  rate -> max change allowed within window_s
-window_s:   rate -> look-back time;  flatline -> how long the value must stay frozen
+window_s:   rate -> look-back time;  flatline -> how long the value must stay frozen;
+            nodata -> how long without any reading
+other:      diff -> the twin sensor to compare with (alert if they differ by more than limit)
 persist_s:  condition must hold this long before we alert (avoids false alarms)
 clear_s:    condition must be gone this long before the same alert can fire again
 """
@@ -24,6 +26,7 @@ class Rule:
     window_s: int = 0
     persist_s: int = THRESHOLD_PERSIST_S
     clear_s: int = CLEAR_S
+    other: str = ""
     severity: str = "high"   # EXAMPLE, from the catalogue; 'critical' skips the dispatcher's wait
 
 
@@ -53,4 +56,5 @@ def default_rules() -> list[Rule]:
     ]
     sensors = ["WTR-L3-P1", "WTR-L3-P2", "WTR-L3-P3", "WTR-L3-P4", "WTR-L3-FLOW",
                "PWR-FEEDER2-KW", "TMP-OVEN-Z1", "TMP-OVEN-Z2", "MCH-PRESS1-VIB"]
-    return rules + [_flat(s) for s in sensors]
+    from simulator.plant import plant_rules   # imported here: plant.py uses Rule from this file
+    return rules + [_flat(s) for s in sensors] + plant_rules()

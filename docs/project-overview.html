@@ -283,11 +283,11 @@
     <div class="step"><div class="m m-done">M4</div><div><p><b>All agents + router</b> <span class="tag t-green">Done</span></p>
       <p class="st">Router groups alerts into incidents and sends each to its specialist: water, electricity, temperature, machinery, monitoring. Utilities and safety agents are still to come. 40 tests.</p></div></div>
     <div class="step"><div class="m m-done">M5</div><div><p><b>End-to-end tests</b> <span class="tag t-green">Done</span></p>
-      <p class="st">Every scenario in the 103-item catalogue has a test. 12 are simulated and pass end to end; 91 are skipped with a reason (mostly they need on/off status signals the simulator cannot make yet). Growing this number is ongoing work.</p></div></div>
+      <p class="st">Every scenario in the 103-item catalogue has a test. all 103 are simulated and pass end to end, including on/off status signals, silent sensors and cross-system patterns. (They prove the chain works; the limits and runbooks are still examples.)</p></div></div>
     <div class="step"><div class="m m-done">M5+</div><div><p><b>Live operation</b> <span class="tag t-green">Done</span></p>
       <p class="st">A dispatcher sends critical alerts at once and groups the rest for 3 minutes. Agents run in parallel, critical first. Problems are grouped by location, and one power failure hitting several systems becomes one report. Reports are saved, and an engineer approves or rejects them in a web page. A real LLM can be plugged in (Groq, Grok or Claude).</p></div></div>
-    <div class="step"><div class="m m-later">M6</div><div><p><b>Real-data readiness</b> <span class="tag t-grey">Planned</span></p>
-      <p class="st">Swap in real sensors; engineers tune the thresholds.</p></div></div>
+    <div class="step"><div class="m m-done">M6</div><div><p><b>Real-data readiness</b> <span class="tag t-green">Built, needs the plant</span></p>
+      <p class="st">Built: a real-data feed that drops and counts bad rows, a tag map, a stored history, an always-on monitor, rules in a JSON file, and review sheets for engineers. Still to do: the engineers' review and a driver for the plant's own protocol.</p></div></div>
   </div>
   <div class="note"><b>LLM:</b> tests use a fake LLM; real runs use any provider you choose (verified with Groq's free open model). Not yet measured: how good the real answers are across all scenarios.</div>
 </section>
@@ -311,7 +311,7 @@
   </div>
 </section>
 
-<footer>Factory Infrastructure AI · status: M1 to M5 and live operation complete (12 of 103 scenarios simulated), M6 next</footer>
+<footer>Factory Infrastructure AI · status: M1 to M6 built (103 of 103 scenarios simulated); engineer review and a plant driver are next</footer>
 </div>
 </body>
 </html>
