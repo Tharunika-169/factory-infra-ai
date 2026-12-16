@@ -10,7 +10,7 @@ ICONS = {"water": "&#128167;", "electricity": "&#9889;", "temperature": "&#12777
 
 CSS = """
 :root{--navy:#0b1220;--navy2:#141e33;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--bg:#f1f5f9;--card:#fff;
---green:#16a34a;--green-d:#15803d;--green-bg:#dcfce7;--red:#dc2626;--red-d:#b91c1c;--red-bg:#fee2e2;--amber:#d97706;--amber-bg:#fef3c7;
+--green:#16a34a;--green-d:#15803d;--green-bg:#dcfce7;--red:#b4412f;--red-d:#8f2f22;--red-bg:#fbeae6;--amber:#d97706;--amber-bg:#fef3c7;
 --blue:#2563eb;--blue-bg:#dbeafe;--shadow:0 1px 2px rgba(15,23,42,.06),0 1px 3px rgba(15,23,42,.08);--shadow2:0 10px 25px -8px rgba(15,23,42,.25)}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;font:14px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
@@ -34,14 +34,14 @@ aside .foot b{color:#e2e8f0}
 .live::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor;box-shadow:0 0 0 0 currentColor;animation:pulse 2s infinite}
 .live.green{background:var(--green-bg);color:var(--green-d)}.live.red{background:var(--red-bg);color:var(--red-d)}.live.amber{background:var(--amber-bg);color:var(--amber)}
 @keyframes pulse{0%{box-shadow:0 0 0 0 #16a34a66}70%{box-shadow:0 0 0 8px #16a34a00}100%{box-shadow:0 0 0 0 #16a34a00}}
-.live.red::before{animation-name:pulsered}@keyframes pulsered{0%{box-shadow:0 0 0 0 #dc262688}70%{box-shadow:0 0 0 8px #dc262600}100%{box-shadow:0 0 0 0 #dc262600}}
+.live.red::before{animation-name:pulsered}@keyframes pulsered{0%{box-shadow:0 0 0 0 #b4412f66}70%{box-shadow:0 0 0 8px #b4412f00}100%{box-shadow:0 0 0 0 #b4412f00}}
 .who{color:var(--muted);font-size:13px}
 main{padding:26px 32px 56px;max-width:1280px}
 h2{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:32px 0 12px;font-weight:700}
 h3{margin:0}.sub{color:var(--muted);margin:2px 0 20px}.muted{color:var(--muted)}
 .hero{display:flex;align-items:center;gap:30px;border-radius:18px;padding:26px 34px;color:#fff;box-shadow:var(--shadow2);position:relative;overflow:hidden}
 .hero::after{content:"";position:absolute;right:-60px;top:-80px;width:300px;height:300px;border-radius:50%;background:#ffffff14}
-.hero.green{background:linear-gradient(135deg,#16a34a,#0f766e)}.hero.red{background:linear-gradient(135deg,#ef4444,#9f1239)}.hero.amber{background:linear-gradient(135deg,#f59e0b,#b45309)}
+.hero.green{background:linear-gradient(135deg,#16a34a,#0f766e)}.hero.red{background:linear-gradient(135deg,#a9402f,#6b2a22)}.hero.amber{background:linear-gradient(135deg,#f59e0b,#b45309)}
 .hero .t{font-size:30px;font-weight:750;letter-spacing:-.3px;line-height:1.15}.hero .s{opacity:.93;font-size:15px;margin-top:6px;max-width:620px}
 .hero .ring{flex:none;position:relative;width:118px;height:118px}.hero .ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:30px;font-weight:750}
 .hero .ring small{position:absolute;left:0;right:0;bottom:24px;text-align:center;font-size:11px;opacity:.85}
@@ -54,8 +54,8 @@ a.tile{display:flex;gap:14px;align-items:center;background:var(--card);border-ra
 a.tile:hover{transform:translateY(-3px);box-shadow:var(--shadow2);text-decoration:none}
 a.tile .ic{font-size:26px;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:var(--green-bg);flex:none}
 a.tile b{display:block;text-transform:capitalize;font-size:15px}a.tile small{color:var(--green-d);font-weight:600}
-a.tile.red{border-left-color:var(--red);background:linear-gradient(90deg,#fff5f5,#fff)}a.tile.red .ic{background:var(--red-bg)}a.tile.red small{color:var(--red-d)}
-a.tile .dot{margin-left:auto;width:12px;height:12px;border-radius:50%;background:var(--green)}a.tile.red .dot{background:var(--red);animation:blink 1.4s infinite}
+a.tile.red{border-left-color:var(--red);background:linear-gradient(90deg,#fdf4f2,#fff)}a.tile.red .ic{background:var(--red-bg)}a.tile.red small{color:var(--red-d)}
+a.tile .dot{margin-left:auto;width:12px;height:12px;border-radius:50%;background:var(--green)}a.tile.red .dot{background:var(--red);animation:blink 2.4s infinite}
 @keyframes blink{50%{opacity:.35}}
 .grid2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:22px}
 .card{background:var(--card);border-radius:14px;padding:18px 22px;margin:0 0 16px;box-shadow:var(--shadow)}
