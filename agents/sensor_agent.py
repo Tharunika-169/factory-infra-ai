@@ -51,7 +51,8 @@ class SensorAgent(BaseAgent):
             line, extra = self._describe(sensor_id, alerts_, incident)
             lines.append(line)
             words.extend(extra)
-        return Analysis("\n".join(lines), " / ".join(places), " ".join(words))
+        places = list(dict.fromkeys(places))          # same place named once
+        return Analysis("\n".join(lines), " / ".join(places), " ".join(words), incident.sensor_ids)
 
     def _describe(self, sensor_id, alerts, incident):
         first = alerts[0]

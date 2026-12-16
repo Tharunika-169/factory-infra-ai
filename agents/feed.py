@@ -54,7 +54,8 @@ def load_tag_map(path: str | Path) -> dict[str, dict]:
 def default_registry() -> dict[str, SensorSpec]:
     """sensor id -> description. In a real plant this comes from the asset register."""
     from simulator.factory import build_factory
-    return {s.sensor_id: s for s in build_factory()}
+    from simulator.realdata import REAL_SENSORS
+    return {s.sensor_id: s for s in build_factory() + REAL_SENSORS}
 
 
 class FeedParser:

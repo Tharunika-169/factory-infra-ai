@@ -12,12 +12,12 @@ from pathlib import Path
 
 from detector.rules import Rule
 
-KINDS = {"high", "low", "rate", "flatline", "nodata", "diff"}
+KINDS = {"high", "low", "rate", "flatline", "nodata", "diff", "band"}
 SEVERITIES = {"critical", "high", "medium", "low"}
 
 
 def rules_to_json(rules: list[Rule]) -> list[dict]:
-    return [{k: v for k, v in asdict(r).items() if v not in (None, "")} for r in rules]
+    return [{k: v for k, v in asdict(r).items() if v not in (None, "", ())} for r in rules]
 
 
 def validate(entry: dict) -> Rule:
@@ -37,11 +37,19 @@ def validate(entry: dict) -> Rule:
     for key in ("persist_s", "clear_s", "window_s"):
         if entry.get(key, 0) < 0:
             raise ValueError(f"{sensor}: {key} cannot be negative")
+    if kind == "band":
+        bands = entry.get("bands") or []
+        if len(bands) not in (24, 168) or any(len(b) != 2 or b[0] > b[1] for b in bands):
+            raise ValueError(f"{sensor}: a band rule needs 24 (daily) or 168 (weekly) [low, high] pairs")
+    if entry.get("gate") and not any(op in entry["gate"] for op in "<>"):
+        raise ValueError(f"{sensor}: gate must look like 'SENSOR>0.5' or 'SENSOR<0.5'")
     allowed = set(Rule.__dataclass_fields__)
     extra = set(entry) - allowed - {"sensor_id"}
     if extra:
         raise ValueError(f"{sensor}: unknown fields {sorted(extra)}")
-    fields = {("sensor_id" if k == "sensor_id" else k): v for k, v in entry.items()}
+    fields = dict(entry)
+    if "bands" in fields:
+        fields["bands"] = tuple((float(lo), float(hi)) for lo, hi in fields["bands"])
     return Rule(**fields)
 
 

@@ -20,6 +20,7 @@ class Analysis:
     evidence: str     # facts found by code (shown to the LLM and to the engineer)
     location: str     # where, as found by code
     rag_query: str    # words used to search the runbooks
+    sensors: tuple = ()   # sensors that are alarming (matched against runbook 'Signature:' lines)
 
 
 class BaseAgent:
@@ -36,7 +37,7 @@ class BaseAgent:
         if incident.system != self.system:
             raise ValueError(f"{type(self).__name__} got a {incident.system!r} incident")
         analysis = self.analyze(incident)
-        books = self.runbooks.retrieve(analysis.rag_query, k=2)
+        books = self.runbooks.retrieve(analysis.rag_query, k=2, sensors=analysis.sensors)
         titles = tuple(b.title for b in books)
         answer = self._ask_llm(self._prompt(analysis, books))
 

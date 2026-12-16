@@ -17,11 +17,15 @@ def _words(text: str) -> list[str]:
     return [w for w in re.findall(r"[a-z0-9]+", text.lower()) if w not in _STOP]
 
 
+SIGNATURE_BONUS = 3.0   # how much a perfect sensor-signature match is worth (a few rare words)
+
+
 @dataclass(frozen=True)
 class Runbook:
     title: str
     text: str
     source: str
+    signature: frozenset = frozenset()   # sensors that alarm when this problem happens ('Signature:' line)
 
 
 class RunbookStore:
@@ -41,12 +45,25 @@ class RunbookStore:
         for path in sorted(Path(folder).glob("*.md")):
             text = path.read_text()
             title = text.splitlines()[0].lstrip("# ").strip() if text else path.stem
-            books.append(Runbook(title, text, path.name))
+            sig = re.search(r"^Signature: (.+)$", text, re.M)
+            ids = frozenset(re.findall(r"[A-Za-z0-9][A-Za-z0-9_.-]*", sig.group(1))) if sig else frozenset()
+            books.append(Runbook(title, text, path.name, ids))
         return cls(books)
 
-    def retrieve(self, query: str, k: int = 2) -> list[Runbook]:
+    def retrieve(self, query: str, k: int = 2, sensors: tuple[str, ...] = ()) -> list[Runbook]:
+        """sensors: the sensors that are alarming now. A runbook with a 'Signature:' line (the sensors
+        that alarm for ITS problem) earns a bonus for how well the two sets match, so 'only PS2 moved'
+        finds the valve runbook, not the cooler one that also mentions PS2."""
         q = set(_words(query))
-        scored = [(sum(self._weight[w] for w in q & vocab), i) for i, vocab in enumerate(self._vocab)]
+        alarming = set(sensors)
+
+        def bonus(book: Runbook) -> float:
+            if not book.signature or not alarming:
+                return 0.0
+            return SIGNATURE_BONUS * len(book.signature & alarming) / len(book.signature | alarming)
+
+        scored = [(sum(self._weight[w] for w in q & vocab) + bonus(self.runbooks[i]), i)
+                  for i, vocab in enumerate(self._vocab)]
         scored = [s for s in scored if s[0] > 0]
         scored.sort(key=lambda s: (-s[0], s[1]))
         return [self.runbooks[i] for _, i in scored[:k]]

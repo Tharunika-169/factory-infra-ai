@@ -84,7 +84,7 @@ class Detector:
         while (ts - st.history[0][0]).total_seconds() > keep:
             st.history.popleft()
 
-        if self._condition(st, ts, r.value):
+        if self._condition(st, ts, r.value) and self._gate_open(rule):
             st.false_since = None
             if st.true_since is None:
                 st.true_since = ts
@@ -100,12 +100,29 @@ class Detector:
                 st.active = False
         return None
 
+    def _gate_open(self, rule: Rule) -> bool:
+        """A gated rule only applies while another sensor satisfies 'ID>x' or 'ID<x'."""
+        if not rule.gate:
+            return True
+        for op in (">", "<"):
+            if op in rule.gate:
+                sensor, threshold = rule.gate.split(op)
+                other = self._latest.get(sensor)
+                if other is None:
+                    return False
+                return other > float(threshold) if op == ">" else other < float(threshold)
+        return True
+
     def _condition(self, st: _RuleState, ts: datetime, value: float) -> bool:
         rule = st.rule
         if rule.kind == "high":
             return value > rule.limit
         if rule.kind == "low":
             return value < rule.limit
+        if rule.kind == "band":
+            index = ts.weekday() * 24 + ts.hour if len(rule.bands) == 168 else ts.hour
+            low, high = rule.bands[index]
+            return value < low or value > high
         if rule.kind == "diff":
             other = self._latest.get(rule.other)
             return other is not None and abs(value - other) > rule.limit
@@ -125,6 +142,7 @@ class Detector:
             "low": f"{r.metric} {r.value} {r.unit} is below {rule.limit}",
             "rate": f"{r.metric} changed by more than {rule.limit} {r.unit} within {rule.window_s}s",
             "flatline": f"{r.metric} has not changed for {rule.window_s}s (sensor stuck?)",
+            "band": f"{r.metric} {r.value} {r.unit} is outside its normal range for this time of day",
             "diff": f"{r.metric} {r.value} {r.unit} differs from its twin sensor {rule.other} by more than {rule.limit}",
         }[rule.kind]
         return Alert(

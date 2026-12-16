@@ -2,11 +2,15 @@
 
 ALL LIMITS ARE EXAMPLES ("to tune"). Real plant limits come from engineers later.
 
-kind:       high | low | rate | flatline | nodata | diff
+kind:       high | low | rate | flatline | nodata | diff | band
 limit:      high/low -> the value limit;  rate -> max change allowed within window_s
 window_s:   rate -> look-back time;  flatline -> how long the value must stay frozen;
             nodata -> how long without any reading
 other:      diff -> the twin sensor to compare with (alert if they differ by more than limit)
+bands:      band -> the learned NORMAL range per hour of the day (24 pairs) or per hour of the week
+            (168 pairs, Monday 00:00 first): alert when the value is outside the pair for its hour
+gate:       optional condition on ANOTHER sensor, 'SENSOR>0.5' or 'SENSOR<0.5': the rule only
+            applies while it is true (e.g. 'pump current low' only while the pump is commanded ON)
 persist_s:  condition must hold this long before we alert (avoids false alarms)
 clear_s:    condition must be gone this long before the same alert can fire again
 """
@@ -27,6 +31,8 @@ class Rule:
     persist_s: int = THRESHOLD_PERSIST_S
     clear_s: int = CLEAR_S
     other: str = ""
+    bands: tuple = ()
+    gate: str = ""
     severity: str = "high"   # EXAMPLE, from the catalogue; 'critical' skips the dispatcher's wait
 
 

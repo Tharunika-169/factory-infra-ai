@@ -37,7 +37,7 @@ class MonitoringAgent(SensorAgent):
         if not lines:
             return base
         return Analysis(base.evidence + "\n" + "\n".join(lines), base.location,
-                        base.rag_query + " " + " ".join(words))
+                        base.rag_query + " " + " ".join(words), base.sensors)
 
     def _check(self, sensor_id: str, start, end) -> tuple[str, str, str]:
         neighbours = cfg.neighbours_of(sensor_id)
