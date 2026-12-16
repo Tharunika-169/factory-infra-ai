@@ -25,6 +25,9 @@ OUT = ROOT / "docs" / "review"
 def rule_text(r) -> str:
     return {"high": f"value above {r.limit}", "low": f"value below {r.limit}",
             "rate": f"changes by more than {r.limit} within {r.window_s} s",
+            "rise": f"rises by more than {r.limit} within {r.window_s} s (early warning)",
+            "fall": f"falls by more than {r.limit} within {r.window_s} s (early warning)",
+            "band": "outside the learned normal range for the hour",
             "flatline": f"value frozen for {r.window_s} s", "nodata": f"no readings for {r.window_s} s",
             "diff": f"differs from {r.other} by more than {r.limit}"}[r.kind]
 

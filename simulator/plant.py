@@ -10,12 +10,12 @@ Status signals are numbers too: 1 = running / healthy / closed, 0 = stopped / tr
 (alarm-style signals are the other way round: 0 = quiet, 1 = alarm). Their noise is 0.
 
 fault:  ("set", value) | ("off", delta) | ("drift", delta, ramp_s) | ("drop",)
-rules:  ("high"|"low", limit, persist_s) | ("nodata", None, 0, window_s) | ("diff", limit, persist_s, other_sensor)
+rules:  ("high"|"low", limit, persist_s) | ("rise"|"fall", limit, persist_s, window_s) | ("nodata", None, 0, window_s) | ("diff", limit, persist_s, other_sensor)
         severity comes from the catalogue row.
 """
 from dataclasses import dataclass, field
 
-from detector.rules import Rule
+from detector.rules import CRITICAL_PERSIST_S, Rule
 from simulator.models import Fault, SensorSpec
 
 PLANT_SYSTEMS = {"AIR": "utilities", "HVC": "utilities", "STM": "utilities",
@@ -123,7 +123,7 @@ SPECS: list[Spec] = [
       "mains input lost to the UPS, failed rectifier, upstream breaker open",
       "Check the UPS input supply and upstream breaker|Shed non-critical UPS load|Prepare an orderly shutdown if power is not restored", lo=0, hi=100),
     S("PWR-12", "PWR-TX1-WINDING-T", "Transformer 1 - winding", "winding temperature", "C", 75.0, 0.6,
-      ("drift", 40.0, 900), ("high", 105.0, 120), "Cooling fan failure or sustained overload on transformer 1", "cooling",
+      ("drift", 40.0, 900), (("high", 105.0, 120), ("rise", 4.0, 30, 120)), "Cooling fan failure or sustained overload on transformer 1", "cooling",
       "cooling fan failure, blocked radiators, sustained overload, low oil",
       "Check the cooling fans and radiators|Reduce the load (engineer approval)|Prepare to trip the transformer if the temperature keeps rising"),
     S("PWR-13", "PWR-PLANT-KW", "Plant incomer - total demand", "total demand", "kW", 400.0, 6.0,
@@ -274,7 +274,7 @@ SPECS: list[Spec] = [
       "burner underfiring, large steam demand, feedwater problem, steam leak",
       "Check the burner status and firing rate|Check for large steam users|Start the standby boiler", lo=0),
     S("STM-02", "STM-BOILER1-LVL", "Boiler 1 - water level", "boiler water level", "%", 55.0, 0.8,
-      ("drift", -35.0, 300), ("low", 30.0, 20), "Feedwater pump failure", "feedwater",
+      ("drift", -35.0, 300), (("low", 30.0, 20), ("fall", 6.0, 20, 60)), "Feedwater pump failure", "feedwater",
       "feedwater pump failure, closed feed valve, level probe fault, high steam demand",
       "Check the feedwater pump and valves|Trip the burner if the level is low-low (the safety trip must act)|Do not feed water to a hot dry boiler without engineer approval", lo=0, hi=100),
     S("STM-03", "STM-BOILER1-P", "Boiler 1 - drum", "boiler pressure", "bar", 9.0, 0.06,
@@ -482,8 +482,13 @@ def plant_rules() -> list["Rule"]:
                 rules.append(Rule(s.sensor, "nodata", None, window_s=rest[0], persist_s=0, severity=severity[s.id]))
             elif kind == "diff":
                 rules.append(Rule(s.sensor, "diff", limit, persist_s=persist, other=rest[0], severity=severity[s.id]))
+            elif kind in ("rise", "fall"):
+                rules.append(Rule(s.sensor, kind, limit, window_s=rest[0], persist_s=persist, severity=severity[s.id]))
             else:
-                rules.append(Rule(s.sensor, kind, limit, persist_s=persist, severity=severity[s.id]))
+                sev = severity[s.id]
+                if sev == "critical" and kind in ("high", "low"):
+                    persist = min(persist, CRITICAL_PERSIST_S)        # critical limits do not wait 2 minutes
+                rules.append(Rule(s.sensor, kind, limit, persist_s=persist, severity=sev))
     for sensor, kind, limit, persist, sev in EXTRA_RULES:
         rules.append(Rule(sensor, kind, limit, persist_s=persist, severity=sev))
     return rules

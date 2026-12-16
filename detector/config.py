@@ -12,7 +12,7 @@ from pathlib import Path
 
 from detector.rules import Rule
 
-KINDS = {"high", "low", "rate", "flatline", "nodata", "diff", "band"}
+KINDS = {"high", "low", "rate", "rise", "fall", "flatline", "nodata", "diff", "band"}
 SEVERITIES = {"critical", "high", "medium", "low"}
 
 
@@ -28,9 +28,9 @@ def validate(entry: dict) -> Rule:
         raise ValueError(f"{sensor}: unknown kind {kind!r} (allowed: {sorted(KINDS)})")
     if entry.get("severity", "high") not in SEVERITIES:
         raise ValueError(f"{sensor}: unknown severity {entry['severity']!r}")
-    if kind in ("high", "low", "rate", "diff") and not isinstance(entry.get("limit"), (int, float)):
+    if kind in ("high", "low", "rate", "rise", "fall", "diff") and not isinstance(entry.get("limit"), (int, float)):
         raise ValueError(f"{sensor}: a {kind} rule needs a numeric limit")
-    if kind in ("rate", "flatline", "nodata") and not entry.get("window_s", 0) > 0:
+    if kind in ("rate", "rise", "fall", "flatline", "nodata") and not entry.get("window_s", 0) > 0:
         raise ValueError(f"{sensor}: a {kind} rule needs window_s > 0")
     if kind == "diff" and not entry.get("other"):
         raise ValueError(f"{sensor}: a diff rule needs 'other' (the twin sensor)")

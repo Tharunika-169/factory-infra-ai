@@ -25,6 +25,7 @@ def roughen(readings: list[Reading], sensors: list[SensorSpec], seed: int = 0, m
     """
     noise = {s.sensor_id: s.noise for s in sensors}
     state: dict[str, float] = {}
+    held: dict[str, tuple[float, float]] = {}   # sensor -> (last original value, last output): a FROZEN sensor stays frozen
     rngs: dict[str, random.Random] = {}
     drive = (1 - memory ** 2) ** 0.5            # keeps the long-run size of the coloured noise = colour*noise
     out = []
@@ -34,11 +35,17 @@ def roughen(readings: list[Reading], sensors: list[SensorSpec], seed: int = 0, m
             out.append(r)
             continue
         rng = rngs.setdefault(r.sensor_id, random.Random(f"{seed}-{r.sensor_id}-realism"))
+        previous = held.get(r.sensor_id)
+        if previous is not None and previous[0] == r.value:      # the source repeated itself exactly: a stuck sensor
+            out.append(replace(r, value=previous[1]))             # real stuck sensors repeat, they do not get new noise
+            continue
         x = memory * state.get(r.sensor_id, 0.0) + drive * rng.gauss(0, colour * sigma)
         state[r.sensor_id] = x
         v = r.value + x
         if rng.random() < glitch_rate:
             v += rng.choice((-1, 1)) * glitch_size * sigma
         quantum = sigma / steps_per_sigma
-        out.append(replace(r, value=round(round(v / quantum) * quantum, 4)))
+        final = round(round(v / quantum) * quantum, 4)
+        held[r.sensor_id] = (r.value, final)
+        out.append(replace(r, value=final))
     return out

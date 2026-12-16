@@ -62,3 +62,13 @@ def test_faults_are_still_caught_on_realistic_data(scenario):
     alerts = detect(_rough(run))
     assert alerts, scenario
     assert min(a.started_at for a in alerts) >= run.truth.fault_start
+
+
+def test_a_frozen_sensor_stays_frozen_after_roughening():
+    """Roughness must not un-freeze a stuck sensor (a stuck sensor repeats one number, it gets no new noise)."""
+    run = run_scenario("MON-02")
+    rough = _rough(run)
+    sensor = run.truth.sensors_affected[0]
+    frozen = [r.value for r in rough if r.sensor_id == sensor and r.timestamp >= run.truth.fault_start]
+    assert len(set(frozen)) == 1
+    assert any(a.rule == "flatline" for a in detect(rough))

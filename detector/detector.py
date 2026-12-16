@@ -135,6 +135,10 @@ class Detector:
         covered = (ts - oldest_ts).total_seconds() >= rule.window_s
         if rule.kind == "rate":
             return covered and abs(value - oldest_value) > rule.limit
+        if rule.kind == "rise":                      # an early warning: climbing faster than normal (overheating)
+            return covered and value - oldest_value > rule.limit
+        if rule.kind == "fall":                      # dropping faster than normal (a level draining)
+            return covered and oldest_value - value > rule.limit
         if rule.kind == "flatline":
             return covered and len({v for _, v in st.history}) == 1
         raise ValueError(f"unknown rule kind: {rule.kind}")
@@ -146,6 +150,8 @@ class Detector:
             "high": f"{r.metric} {r.value} {r.unit} is above {rule.limit}",
             "low": f"{r.metric} {r.value} {r.unit} is below {rule.limit}",
             "rate": f"{r.metric} changed by more than {rule.limit} {r.unit} within {rule.window_s}s",
+            "rise": f"{r.metric} is rising fast: up more than {rule.limit} {r.unit} within {rule.window_s}s (now {r.value})",
+            "fall": f"{r.metric} is falling fast: down more than {rule.limit} {r.unit} within {rule.window_s}s (now {r.value})",
             "flatline": f"{r.metric} has not changed for {rule.window_s}s (sensor stuck?)",
             "band": f"{r.metric} {r.value} {r.unit} is outside its normal range for this time of day",
             "diff": f"{r.metric} {r.value} {r.unit} differs from its twin sensor {rule.other} by more than {rule.limit}",

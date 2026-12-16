@@ -112,7 +112,7 @@
   "kind": "low",
   "limit": 18.0,
   "window_s": 0,
-  "persist_s": 120,
+  "persist_s": 60,
   "clear_s": 120,
   "severity": "critical"
  },
@@ -121,16 +121,16 @@
   "kind": "high",
   "limit": 190.0,
   "window_s": 0,
-  "persist_s": 120,
+  "persist_s": 10,
   "clear_s": 120,
   "severity": "critical"
  },
  {
   "sensor_id": "TMP-OVEN-Z2",
   "kind": "high",
-  "limit": 195.0,
+  "limit": 190.0,
   "window_s": 0,
-  "persist_s": 120,
+  "persist_s": 10,
   "clear_s": 120,
   "severity": "critical"
  },
@@ -151,6 +151,24 @@
   "persist_s": 120,
   "clear_s": 120,
   "severity": "high"
+ },
+ {
+  "sensor_id": "TMP-OVEN-Z1",
+  "kind": "rise",
+  "limit": 6.0,
+  "window_s": 120,
+  "persist_s": 30,
+  "clear_s": 120,
+  "severity": "critical"
+ },
+ {
+  "sensor_id": "TMP-OVEN-Z2",
+  "kind": "rise",
+  "limit": 6.0,
+  "window_s": 120,
+  "persist_s": 30,
+  "clear_s": 120,
+  "severity": "critical"
  },
  {
   "sensor_id": "MCH-PRESS1-VIB",
@@ -409,7 +427,16 @@
   "kind": "high",
   "limit": 105.0,
   "window_s": 0,
-  "persist_s": 120,
+  "persist_s": 60,
+  "clear_s": 120,
+  "severity": "critical"
+ },
+ {
+  "sensor_id": "PWR-TX1-WINDING-T",
+  "kind": "rise",
+  "limit": 4.0,
+  "window_s": 120,
+  "persist_s": 30,
   "clear_s": 120,
   "severity": "critical"
  },
@@ -779,6 +806,15 @@
   "kind": "low",
   "limit": 30.0,
   "window_s": 0,
+  "persist_s": 20,
+  "clear_s": 120,
+  "severity": "critical"
+ },
+ {
+  "sensor_id": "STM-BOILER1-LVL",
+  "kind": "fall",
+  "limit": 6.0,
+  "window_s": 60,
   "persist_s": 20,
   "clear_s": 120,
   "severity": "critical"

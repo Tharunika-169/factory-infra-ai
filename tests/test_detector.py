@@ -75,15 +75,16 @@ def test_a_single_bad_reading_raises_nothing():
 
 def test_a_very_short_fault_is_ignored_by_persistence():
     run = run_normal(seed=0)
-    # oven zone 2 has only a threshold rule (limit 195). +20 C for 6 readings = 1 minute,
-    # but persistence needs 2 minutes
-    assert detect(_bump_one_sensor(run, "TMP-OVEN-Z2", 20, 6)) == []
+    # a +8 C blip (188 C: under the 190 C hard limit) of only 2 readings (20 s) is shorter than the early-warning
+    # rule's persistence (30 s), so it raises nothing
+    assert detect(_bump_one_sensor(run, "TMP-OVEN-Z2", 8, 2)) == []
 
 
 def test_a_fault_that_lasts_long_enough_does_alert():
     run = run_normal(seed=0)
     alerts = detect(_bump_one_sensor(run, "TMP-OVEN-Z2", 20, 30))   # 5 minutes
-    assert [a.rule for a in alerts] == ["high"]
+    assert {a.rule for a in alerts} == {"rise", "high"}              # early warning first, then the limit
+    assert {a.severity for a in alerts} == {"critical"}
 
 
 # ---------- the Alert object ----------

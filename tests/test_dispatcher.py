@@ -139,7 +139,10 @@ def test_critical_oven_fault_is_reported_the_moment_it_is_detected():
     run = run_scenario("TMP-01", seed=0)
     out = live(run)
     alert_time = min(a.raised_at for a in detect(run.readings))
-    assert len(out) == 1 and out[0].reason == "critical" and out[0].at == alert_time
+    # the early-warning (rise) alert is reported at once; when the 195 C limit is really crossed a second,
+    # escalating critical report for the SAME incident follows
+    assert [d.reason for d in out] == ["critical", "critical"] and out[0].at == alert_time
+    assert out[0].report.incident_id == out[1].report.incident_id and out[1].at > out[0].at
 
 
 def test_water_blockage_waits_then_gives_one_report_with_all_alerts():
