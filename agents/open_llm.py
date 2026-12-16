@@ -95,3 +95,10 @@ class OpenLLM:
         return cls(model=model or os.environ.get("FACTORY_LLM_MODEL", "gpt-oss:120b"),
                    base_url="https://ollama.com/v1",
                    api_key=os.environ.get("OLLAMA_API_KEY", ""), **kw)
+
+    @classmethod
+    def openai(cls, model: str | None = None, **kw) -> "OpenLLM":
+        """OpenAI (the ChatGPT company). Paid API, separate from a ChatGPT subscription. Key from OPENAI_API_KEY."""
+        return cls(model=model or os.environ.get("FACTORY_LLM_MODEL", "gpt-4o-mini"),
+                   base_url="https://api.openai.com/v1",
+                   api_key=os.environ.get("OPENAI_API_KEY", ""), **kw)
