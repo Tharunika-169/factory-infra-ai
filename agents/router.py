@@ -82,9 +82,10 @@ def _unhandled(incident: Incident, why: str) -> Report:
                   runbooks_used=(), llm_ok=False)
 
 
-def build_router(llm: LLM, source: DataSource, runbook_root: Path = RUNBOOK_ROOT) -> Router:
+def build_router(llm: LLM, source: DataSource, runbook_root: Path = RUNBOOK_ROOT, embedder=None) -> Router:
+    """embedder: None = BM25 word search only; an embedder (agents/embeddings.py) turns on hybrid search."""
     def books(name):
-        return RunbookStore.from_folder(runbook_root / name)
+        return RunbookStore.from_folder(runbook_root / name, embedder)
 
     return Router({
         "water": WaterDesk(WaterAgent(llm, source, books("water")),

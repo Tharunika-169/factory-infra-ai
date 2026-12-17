@@ -7,6 +7,7 @@
   python -m scripts.run_demo WTR-01 --llm real      # real Claude (needs ANTHROPIC_API_KEY)
   python -m scripts.serve_reports                   # then look at them in the browser
 """
+from agents.embeddings import make_embedder
 import argparse
 
 from agents.data_source import ListDataSource
@@ -26,6 +27,8 @@ def main() -> None:
     ap.add_argument("scenario", choices=sorted(SCENARIOS))
     ap.add_argument("--llm", choices=CHOICES, default="fake")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--embedder", default="none", choices=["none", "hashing", "fastembed", "gemini"],
+                    help="runbook search: none = BM25 words only; others add meaning-based search (hybrid)")
     ap.add_argument("--agentic", action="store_true", help="the LLM may ask for more data through read-only tools")
     ap.add_argument("--realistic", action="store_true", help="roughen the data like a real sensor feed")
     ap.add_argument("--db", default="data/reports.db")
@@ -43,7 +46,7 @@ def main() -> None:
         readings = roughen(readings, build_factory(), seed=args.seed)
     store = ReportStore(args.db)
     with PriorityRunner(workers=4) as runner:
-        router = build_router(llm, ListDataSource(readings))
+        router = build_router(llm, ListDataSource(readings), embedder=make_embedder(args.embedder))
         if args.agentic:
             from agents.router import set_agentic
             set_agentic(router)

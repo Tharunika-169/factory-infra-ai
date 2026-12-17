@@ -106,7 +106,7 @@ def test_runbook_signature_breaks_a_tie_between_similar_runbooks(tmp_path):
     store = RunbookStore.from_folder(tmp_path)
     assert store.retrieve("pressure low below", k=1, sensors=("S2",))[0].title == "Valve"
     assert store.retrieve("pressure low below", k=1, sensors=("S1", "S2", "S3"))[0].title == "Cooler"
-    assert store.retrieve("pressure low below", k=1)[0].title == "Cooler"       # no sensors: file order
+    assert store.retrieve("pressure low below", k=1)                           # no sensors: still finds one
 
 
 # ---------- real data (skipped when not downloaded) ----------

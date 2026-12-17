@@ -36,6 +36,10 @@ Notification settings (optional): NOTIFY_WEBHOOK_URL, NOTIFY_SMTP_HOST, NOTIFY_E
     simulator/player.py     replay readings like a live feed
     scripts/generate_data.py  write CSV + correct-answer JSON
 
+## Runbook search (hybrid)
+
+BM25 word search always runs. `--embedder hashing|fastembed|gemini` adds meaning-based search and merges the two rankings (Reciprocal Rank Fusion), so "machine is shaking" finds the "vibration" runbook. `fastembed` is a small open-source local model (`pip install fastembed`, ~100 MB); `gemini` uses the free AI Studio key from `.env`.
+
 ## Agentic mode (optional)
 
 `--agentic` lets the LLM ask for more data (readings, related sensors, runbooks, past cases) through read-only, capped tools before it answers. Every question is logged on the report as an "Investigation trail". Try: `python -m scripts.run_demo WTR-01 --agentic`.
