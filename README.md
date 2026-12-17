@@ -44,6 +44,10 @@ BM25 word search always runs. `--embedder hashing|fastembed|gemini` adds meaning
 
 `--agentic` lets the LLM ask for more data (readings, related sensors, runbooks, past cases) through read-only, capped tools before it answers. Every question is logged on the report as an "Investigation trail". Try: `python -m scripts.run_demo WTR-01 --agentic`.
 
+## LLM-led mode ("the AI is the boss")
+
+`--llm-led` (on `run_demo`, `monitor`, `eval_llm`): the prompt holds only the alerts. The LLM must call the tools itself (`search_runbooks`, `get_readings`, ...) and writes the diagnosis; its own location is used. The code decides nothing any more, it only CHECKS the answer and adds `AI MISTAKE` notes to the report: wrong location, wrong or no runbook read, sensor data never read, no usable answer. Guardrails on unsafe steps stay. Try: `python -m scripts.run_demo WTR-01 --llm-led`.
+
 ## Run
 
     python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
