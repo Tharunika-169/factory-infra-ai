@@ -42,13 +42,14 @@ def main() -> None:
     ap.add_argument("--stale", type=float, default=600.0, help="seconds without new readings before an alarm")
     ap.add_argument("--embedder", default="none", choices=["none", "auto", "hashing", "fastembed", "gemini"],
                     help="runbook search: none = BM25 words only; others add meaning-based search (hybrid)")
+    ap.add_argument("--llm-led", action="store_true", help="the LLM is the boss: it looks things up itself, the code only checks and flags AI mistakes")
     ap.add_argument("--agentic", action="store_true", help="the LLM may ask for more data through read-only tools")
     ap.add_argument("--follow", action="store_true", help="keep watching for new rows")
     ap.add_argument("--poll", type=float, default=5.0, help="seconds between checks when following")
     args = ap.parse_args()
     load_env()
 
-    llm, description = make_llm(args.llm, args.agentic)
+    llm, description = make_llm(args.llm, args.agentic, args.llm_led)
     llm = ResilientLLM(llm)                       # a down/rate-limited provider is skipped, reports stay code-only
     print(f"Using {description}")
     notifier = notifier_from_env(os.environ)
@@ -60,8 +61,8 @@ def main() -> None:
     with PriorityRunner(workers=4) as runner:
         router = build_router(llm, historian, embedder=make_embedder(args.embedder))
         attach_memory(router, store)
-        if args.agentic:
-            set_agentic(router)               # past engineer decisions go into the prompt
+        if args.agentic or args.llm_led:
+            set_agentic(router, max_tool_calls=6 if args.llm_led else 4, llm_led=args.llm_led)               # past engineer decisions go into the prompt
         dispatcher = Dispatcher(router, runner=runner, store=store, notifier=notifier)
         detector = Detector(load_rules(args.rules)) if args.rules else Detector()
         monitor = LiveMonitor(detector, dispatcher, historian)

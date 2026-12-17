@@ -56,12 +56,13 @@ class Router:
             return _unhandled(incident, f"Agent error: {type(e).__name__}: {e}")
 
 
-def set_agentic(router: "Router", on: bool = True, max_tool_calls: int = 4) -> None:
-    """Let every agent's LLM ask for more data through read-only tools (default off: predictable)."""
+def set_agentic(router: "Router", on: bool = True, max_tool_calls: int = 4, llm_led: bool = False) -> None:
+    """Let every agent's LLM ask for more data through read-only tools (default off: predictable).
+    llm_led=True: the LLM is the boss; it must look things up itself and the code only checks its answer."""
     for agent in router.agents.values():
         for a in (agent, getattr(agent, "line_agent", None), getattr(agent, "general_agent", None)):
             if isinstance(a, BaseAgent):
-                a.agentic, a.max_tool_calls = on, max_tool_calls
+                a.agentic, a.max_tool_calls, a.llm_led = on, max_tool_calls, (on and llm_led)
 
 
 def attach_memory(router: "Router", store) -> None:

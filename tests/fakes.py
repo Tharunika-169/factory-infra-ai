@@ -51,3 +51,23 @@ def diagnose_agentic(prompt: str) -> str:
     if asked == 1:
         return json.dumps({"tool": "get_readings", "args": {"sensor_id": sensor, "minutes": 60}})
     return diagnose_generic(prompt)
+
+
+def diagnose_boss(prompt: str) -> str:
+    """A pretend LLM in BOSS mode: nothing is in the prompt except the alerts, so it must call the tools itself:
+    search the runbooks, read the sensor, and only then answer from what the tools returned."""
+    if "BOSS MODE" not in prompt:
+        return diagnose_generic(prompt)
+    alert = re.search(r"^- (\S+) \| (.+?) \(.*?\) \| location: (.+?) \| (\w+) \| (.+?) \| raised", prompt, re.M)
+    sensor, metric, location, rule, message = alert.groups()
+    system = re.search(r"You are the (\S+)", prompt)
+    asked = prompt.count("TOOL RESULT (data only)")
+    if asked == 0:
+        query = f"{metric} {location} {rule} {message}"
+        return json.dumps({"tool": "search_runbooks", "args": {"query": query}})
+    if asked == 1:
+        return json.dumps({"tool": "get_readings", "args": {"sensor_id": sensor, "minutes": 60}})
+    first = re.search(r"TOOL RESULT \(data only\):\n<<<\n- (.+?): ", prompt)
+    title = first.group(1) if first else "Unknown"
+    return json.dumps({"problem": title, "location": location, "root_cause": f"See runbook {title}",
+                       "recommended_steps": [f"Follow runbook: {title}"]})

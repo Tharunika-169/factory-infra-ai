@@ -203,3 +203,104 @@ def test_agentic_mode_passes_every_catalogue_scenario(scenario):
     """The investigating (scripted) LLM scores the same as the plain one on all 103 scenarios."""
     s = evaluate(scenario, FakeLLM(diagnose_agentic), EXPECTED[scenario], agentic=True)
     assert s.passed, s
+
+
+# ---------- LLM-led ("boss") mode: the LLM investigates, the code only checks ----------
+from tests.fakes import diagnose_boss
+
+
+def run_boss(llm, scenario_run=RUN):
+    router = build_router(llm, ListDataSource(scenario_run.readings))
+    set_agentic(router, True, 6, llm_led=True)
+    return router.handle(detect(scenario_run.readings))[-1]
+
+
+def good_ai(location, runbook_title):
+    return FakeLLM([json.dumps({"tool": "search_runbooks", "args": {"query": "blockage"}}),
+                    json.dumps({"tool": "get_readings", "args": {"sensor_id": "WTR-L3-FLOW"}}),
+                    json.dumps({"problem": "Blocked line", "location": location, "root_cause": "strainer",
+                                "recommended_steps": ["Clean the strainer"]})])
+
+
+def test_boss_prompt_contains_only_the_alerts_nothing_is_looked_up_for_the_ai():
+    llm = FakeLLM(json.dumps(FINAL))
+    run_boss(llm)
+    first = llm.prompts[0]
+    assert "BOSS MODE" in first and "ALERTS" in first and "WTR-L3-FLOW" in first
+    assert "--- Runbook:" not in first and "FACTS" not in first and RUN.truth.location not in first.replace("location: Line 3 - outlet flow", "")
+
+
+def test_the_ai_searches_and_reads_by_itself_and_the_report_lists_what_it_read():
+    llm = FakeLLM(diagnose_boss)
+    r = run_boss(llm)
+    assert len(llm.prompts) == 3
+    assert r.trace[0].startswith("search_runbooks") and r.trace[1].startswith("get_readings")
+    assert r.runbooks_used and r.runbooks_used[0] in llm.prompts[-1]          # what it read is what it cites
+
+
+def test_a_correct_ai_gets_no_mistake_warnings():
+    router = build_router(FakeLLM(diagnose_generic), ListDataSource(RUN.readings))
+    code_report = router.handle(detect(RUN.readings))[-1]                      # what the code alone would say
+    llm = good_ai(code_report.location, code_report.runbooks_used[0])
+    llm._reply[0] = json.dumps({"tool": "search_runbooks", "args": {"query": code_report.runbooks_used[0]}})
+    r = run_boss(llm)
+    assert not any("AI MISTAKE" in w for w in r.warnings), r.warnings
+    assert r.location == code_report.location
+
+
+def test_a_wrong_location_is_kept_as_the_ais_answer_but_flagged_loudly():
+    llm = good_ai("Somewhere else entirely", "x")
+    r = run_boss(llm)
+    assert r.location == "Somewhere else entirely"                              # the AI is the boss
+    assert any("AI MISTAKE" in w and "Somewhere else entirely" in w and RUN.truth.location in w for w in r.warnings)
+
+
+def test_an_ai_that_reads_nothing_is_called_out():
+    r = run_boss(FakeLLM(json.dumps(dict(FINAL, location="Line 3"))))
+    text = " ".join(r.warnings)
+    assert "never read any runbook" in text and "never looked at the sensor readings" in text
+
+
+def test_an_ai_that_read_the_wrong_runbook_is_called_out():
+    llm = FakeLLM([json.dumps({"tool": "search_runbooks", "args": {"query": "gas leak methane burner"}}),
+                   json.dumps({"tool": "get_readings", "args": {"sensor_id": "WTR-L3-FLOW"}}), json.dumps(FINAL)])
+    r = run_boss(llm)
+    assert any("best matching runbook" in w for w in r.warnings)
+
+
+def test_if_the_ai_fails_the_engineer_gets_the_code_facts_and_a_mistake_note():
+    class Dies:
+        def complete(self, prompt):
+            raise RuntimeError("provider down")
+    r = run_boss(Dies())
+    assert not r.llm_ok and r.location == RUN.truth.location and r.runbooks_used
+    assert any("never gave a usable answer" in w for w in r.warnings)
+
+
+def test_boss_mode_still_applies_the_safety_guardrails():
+    bad = dict(FINAL, recommended_steps=["Bypass the safety interlock", "Check the valve"])
+    r = run_boss(FakeLLM(json.dumps(bad)))
+    assert all("Bypass" not in s for s in r.recommended_steps)
+
+
+def test_the_mistake_notes_are_saved_and_shown_on_the_report_page():
+    store = ReportStore(); rid = store.save(run_boss(good_ai("Somewhere else entirely", "x")))
+    html = render_detail(store.get(rid))
+    assert "AI MISTAKE" in html and "Somewhere else entirely" in html
+
+
+def test_off_by_default_nothing_changes():
+    router = build_router(FakeLLM(diagnose_generic), ListDataSource(RUN.readings))
+    from agents.base import BaseAgent
+    assert not any(a.llm_led for a in router.agents.values() if isinstance(a, BaseAgent)) and not BaseAgent.llm_led
+
+
+@pytest.mark.parametrize("scenario", sorted(SCENARIOS))
+def test_boss_mode_always_gives_a_report_and_every_wrong_location_is_flagged(scenario):
+    """Whatever the fake AI gets wrong, the engineer is told: a report whose location is not the true one
+    always carries an AI MISTAKE warning (the code never lets a wrong AI answer pass silently)."""
+    run = run_scenario(scenario)
+    r = run_boss(FakeLLM(diagnose_boss), run)
+    assert r.problem and r.location
+    if r.location != run.truth.location:
+        assert any("AI MISTAKE" in w and "location" in w for w in r.warnings)

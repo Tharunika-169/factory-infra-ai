@@ -29,13 +29,14 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--embedder", default="none", choices=["none", "auto", "hashing", "fastembed", "gemini"],
                     help="runbook search: none = BM25 words only; others add meaning-based search (hybrid)")
+    ap.add_argument("--llm-led", action="store_true", help="the LLM is the boss: it looks things up itself, the code only checks and flags AI mistakes")
     ap.add_argument("--agentic", action="store_true", help="the LLM may ask for more data through read-only tools")
     ap.add_argument("--realistic", action="store_true", help="roughen the data like a real sensor feed")
     ap.add_argument("--db", default="data/reports.db")
     args = ap.parse_args()
     load_env()                      # reads keys from the .env file, if there is one
 
-    llm, description = make_llm(args.llm, args.agentic)
+    llm, description = make_llm(args.llm, args.agentic, args.llm_led)
     print(f"Using {description}")
 
     run = run_scenario(args.scenario, seed=args.seed)
@@ -47,9 +48,9 @@ def main() -> None:
     store = ReportStore(args.db)
     with PriorityRunner(workers=4) as runner:
         router = build_router(llm, ListDataSource(readings), embedder=make_embedder(args.embedder))
-        if args.agentic:
+        if args.agentic or args.llm_led:
             from agents.router import set_agentic
-            set_agentic(router)
+            set_agentic(router, max_tool_calls=6 if args.llm_led else 4, llm_led=args.llm_led)
         dispatcher = Dispatcher(router, runner=runner, store=store)
         dispatches = run_recorded(store, args.scenario, readings, Detector(), dispatcher)
         for d in dispatches:

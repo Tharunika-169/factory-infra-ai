@@ -48,6 +48,7 @@ class Toolbox:
         self.system, self.location = system, location
         self.specs = {s.sensor_id: s for s in catalogue}
         self.trace: list[str] = []
+        self.runbooks_seen: list[str] = []     # titles of the runbooks the LLM asked to read, in order
 
     # ---- what the LLM is told ----
     def describe(self) -> str:
@@ -112,6 +113,7 @@ class Toolbox:
         if not query:
             raise ToolError("give a query")
         books = self.runbooks.retrieve(query, k=3)
+        self.runbooks_seen += [b.title for b in books if b.title not in self.runbooks_seen]
         return "\n".join(f"- {b.title}: {' '.join(b.text.split())[:240]}" for b in books) or "no runbook matched"
 
     def _past_cases(self, args) -> str:
