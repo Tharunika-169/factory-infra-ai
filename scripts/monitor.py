@@ -40,7 +40,7 @@ def main() -> None:
     ap.add_argument("--history", default="data/history.db", help="where readings are kept for the agents")
     ap.add_argument("--health", default="data/health.json", help="status file (served at /health by serve_reports)")
     ap.add_argument("--stale", type=float, default=600.0, help="seconds without new readings before an alarm")
-    ap.add_argument("--embedder", default="none", choices=["none", "hashing", "fastembed", "gemini"],
+    ap.add_argument("--embedder", default="none", choices=["none", "auto", "hashing", "fastembed", "gemini"],
                     help="runbook search: none = BM25 words only; others add meaning-based search (hybrid)")
     ap.add_argument("--agentic", action="store_true", help="the LLM may ask for more data through read-only tools")
     ap.add_argument("--follow", action="store_true", help="keep watching for new rows")

@@ -27,7 +27,7 @@ def main() -> None:
     ap.add_argument("scenario", choices=sorted(SCENARIOS))
     ap.add_argument("--llm", choices=CHOICES, default="fake")
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--embedder", default="none", choices=["none", "hashing", "fastembed", "gemini"],
+    ap.add_argument("--embedder", default="none", choices=["none", "auto", "hashing", "fastembed", "gemini"],
                     help="runbook search: none = BM25 words only; others add meaning-based search (hybrid)")
     ap.add_argument("--agentic", action="store_true", help="the LLM may ask for more data through read-only tools")
     ap.add_argument("--realistic", action="store_true", help="roughen the data like a real sensor feed")

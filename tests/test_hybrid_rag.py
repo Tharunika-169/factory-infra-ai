@@ -89,3 +89,42 @@ def test_real_runbooks_work_in_hybrid_mode():
 def test_router_accepts_an_embedder():
     router = build_router(None, ListDataSource([]), embedder=HashingEmbedder())
     assert router.agents["water"].line_agent.runbooks.embedder is not None
+
+
+def test_cache_embeds_each_text_once_and_survives_restart(tmp_path):
+    from agents.embeddings import CachedEmbedder
+    class Counting(Meaning):
+        n = 0
+        model = "m1"
+        def embed(self, texts):
+            Counting.n += len(texts)
+            return super().embed(texts)
+    first = CachedEmbedder(Counting(), tmp_path)
+    first.embed(["pump shaking", "gas leak"]); first.embed(["pump shaking"])
+    assert Counting.n == 2
+    again = CachedEmbedder(Counting(), tmp_path)           # a new start-up reads the file
+    assert again.embed(["gas leak", "pump shaking"]) == first.embed(["gas leak", "pump shaking"]) and Counting.n == 2
+    again.embed(["new runbook"]); assert Counting.n == 3     # only the new text costs anything
+
+
+def test_cache_is_separate_per_model(tmp_path):
+    from agents.embeddings import CachedEmbedder
+    a, b = Meaning(), Meaning(); a.model, b.model = "m1", "m2"
+    assert CachedEmbedder(a, tmp_path)._path != CachedEmbedder(b, tmp_path)._path
+
+
+def test_auto_without_key_or_fastembed_is_bm25_only(monkeypatch):
+    import agents.embeddings as E
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setattr("agents.env.load_env", lambda *a, **k: None)
+    monkeypatch.setattr(E, "FastEmbedder", lambda *a, **k: (_ for _ in ()).throw(ImportError()))
+    assert E._auto() is None
+
+
+def test_if_indexing_fails_the_store_works_with_words_only():
+    class Dead:
+        name = "dead"
+        def embed(self, texts):
+            raise RuntimeError("429 too many requests")
+    store = RunbookStore(BOOKS, Dead())
+    assert store.embedder is None and store.retrieve("methane detector", k=1)[0].title == "Gas leak"

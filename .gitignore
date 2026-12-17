@@ -11,3 +11,4 @@ data/health.json
 data/notifications.log
 data/backups/
 data/demo.db
+data/embed_cache/

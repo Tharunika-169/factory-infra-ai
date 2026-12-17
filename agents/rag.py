@@ -45,6 +45,7 @@ SIGNATURE_BONUS = 3.0   # how much a perfect sensor-signature match is worth (BM
 HYBRID_SIGNATURE_BONUS = 0.1   # the same, on the (much smaller) rank-fusion scale
 BM25_K1, BM25_B = 1.2, 0.75
 RRF_K = 60
+KEYWORD_WEIGHT, MEANING_WEIGHT = 1.5, 1.0   # exact words win ties: embeddings blur opposites ("too cold" ~ "overheating")
 
 
 @dataclass(frozen=True)
@@ -66,8 +67,12 @@ class RunbookStore:
             df.update(tf.keys())
         n = len(runbooks)
         self._idf = {w: math.log(1 + (n - c + 0.5) / (c + 0.5)) for w, c in df.items()}   # BM25 idf (never negative)
-        self.embedder = embedder
-        self._vectors = embedder.embed([r.text for r in runbooks]) if embedder and runbooks else []
+        self.embedder, self._vectors = embedder, []
+        if embedder and runbooks:
+            try:
+                self._vectors = embedder.embed([r.text for r in runbooks])
+            except Exception:                        # model/network trouble: carry on with word search only
+                self.embedder = None
 
     def _bm25(self, q: set[str], i: int) -> float:
         tf, length = self._tf[i], self._len[i]
@@ -108,9 +113,9 @@ class RunbookStore:
                       for kw, b in zip(keyword, self.runbooks)]
         else:                                        # hybrid: Reciprocal Rank Fusion of the two rankings
             scores = [0.0] * len(self.runbooks)
-            for ranking in (_ranks(keyword, positive_only=True), _ranks(semantic)):
+            for weight, ranking in ((KEYWORD_WEIGHT, _ranks(keyword, positive_only=True)), (MEANING_WEIGHT, _ranks(semantic))):
                 for i, rank in ranking.items():
-                    scores[i] += 1.0 / (RRF_K + rank)
+                    scores[i] += weight / (RRF_K + rank)
             scores = [s + HYBRID_SIGNATURE_BONUS * overlap(b) for s, b in zip(scores, self.runbooks)]
         order = sorted((i for i, sc in enumerate(scores) if sc > 0), key=lambda i: (-scores[i], i))
         return [self.runbooks[i] for i in order[:k]]
