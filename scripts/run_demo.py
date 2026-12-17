@@ -26,12 +26,13 @@ def main() -> None:
     ap.add_argument("scenario", choices=sorted(SCENARIOS))
     ap.add_argument("--llm", choices=CHOICES, default="fake")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--agentic", action="store_true", help="the LLM may ask for more data through read-only tools")
     ap.add_argument("--realistic", action="store_true", help="roughen the data like a real sensor feed")
     ap.add_argument("--db", default="data/reports.db")
     args = ap.parse_args()
     load_env()                      # reads keys from the .env file, if there is one
 
-    llm, description = make_llm(args.llm)
+    llm, description = make_llm(args.llm, args.agentic)
     print(f"Using {description}")
 
     run = run_scenario(args.scenario, seed=args.seed)
@@ -42,7 +43,11 @@ def main() -> None:
         readings = roughen(readings, build_factory(), seed=args.seed)
     store = ReportStore(args.db)
     with PriorityRunner(workers=4) as runner:
-        dispatcher = Dispatcher(build_router(llm, ListDataSource(readings)), runner=runner, store=store)
+        router = build_router(llm, ListDataSource(readings))
+        if args.agentic:
+            from agents.router import set_agentic
+            set_agentic(router)
+        dispatcher = Dispatcher(router, runner=runner, store=store)
         dispatches = run_recorded(store, args.scenario, readings, Detector(), dispatcher)
         for d in dispatches:
             r = d.report
@@ -52,6 +57,8 @@ def main() -> None:
                 print(f"  - {s}")
             for w in r.warnings:
                 print(f"  ! {w}")
+            for t in r.trace:
+                print(f"  ? asked: {t[:150]}")
     print(f"\nAnswer key: {run.truth.problem} @ {run.truth.location}")
     print(f"Saved {len(dispatches)} report(s) to {args.db}. View: python -m scripts.serve_reports --db {args.db}")
 

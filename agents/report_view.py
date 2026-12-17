@@ -63,8 +63,16 @@ def _steps_and_evidence(r: dict, open_evidence: bool) -> str:
             f'<pre>{e(r["evidence"])}</pre><p class="muted">Runbooks: {e(", ".join(r["runbooks"]))}</p></details></div>')
 
 
+def _trail(r: dict) -> str:
+    if not r.get("trace"):
+        return ""
+    items = "".join(f"<li>{e(t)}</li>" for t in r["trace"])
+    return (f'<div class="card"><h3>Investigation trail</h3><p class="muted">The AI asked for more data while investigating '
+            f'(read-only questions, all logged here).</p><ol class="steps">{items}</ol></div>')
+
+
 def _static_card(r: dict) -> str:
-    return _summary(r) + _steps_and_evidence(r, False)
+    return _summary(r) + _steps_and_evidence(r, False) + _trail(r)
 
 
 def render_page(rows: list[dict], token: str = "", static: bool = False, system: str = "", status: str = "",
@@ -118,7 +126,7 @@ def render_detail(r: dict, token: str = "", user: str = "", can_approve: bool = 
         trail = ('<div class="card"><h3>Audit trail</h3><ul class="timeline">' + "".join(
             f'<li><b>{e(a["who"])}</b> {e(a["action"])}<small>{e(when(a["at"]))}{" &middot; " + e(a["detail"]) if a["detail"] else ""}</small></li>'
             for a in audit) + '</ul></div>')
-    left = f'{_stepper(r)}{warn}{_summary(r)}{_steps_and_evidence(r, True)}{hist}'
+    left = f'{_stepper(r)}{warn}{_summary(r)}{_steps_and_evidence(r, True)}{_trail(r)}{hist}'
     right = f'<div class="side-sticky">{decide_form(r, token, user, can_approve)}{trail}</div>'
     return page(f'Report {r["id"]}', f'{crumbs}{note}<div class="detail"><div>{left}</div>{right}</div>', "reports", token, user,
                 status=pill or ("amber", "Reviewing"), subtitle=r["problem"][:60])

@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS runs (
     started_at TEXT NOT NULL, finished_at TEXT, readings INTEGER DEFAULT 0,
     alerts INTEGER DEFAULT 0, reports INTEGER DEFAULT 0, note TEXT DEFAULT ''
 )"""
-_JSON = ("steps", "runbooks", "warnings")
+_JSON = ("steps", "runbooks", "warnings", "trace")
 
 
 class ReportStore:
@@ -44,6 +44,8 @@ class ReportStore:
             self._db.execute(_SCHEMA)
             self._db.execute(_AUDIT)
             self._db.execute(_RUNS)
+            if "trace" not in {r[1] for r in self._db.execute("PRAGMA table_info(reports)")}:
+                self._db.execute("ALTER TABLE reports ADD COLUMN trace TEXT NOT NULL DEFAULT '[]'")   # older databases
             self._db.commit()
 
     def save(self, report: Report, reason: str = "initial", at: datetime | None = None) -> int:
@@ -53,12 +55,12 @@ class ReportStore:
                                        (report.incident_id,)).fetchone()[0] + 1
             cur = self._db.execute(
                 "INSERT INTO reports (incident_id, version, created_at, reason, system, problem, location,"
-                " root_cause, steps, evidence, runbooks, warnings, llm_ok, needs_approval)"
-                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                " root_cause, steps, evidence, runbooks, warnings, llm_ok, needs_approval, trace)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (report.incident_id, version, stamp, reason, report.system, report.problem, report.location,
                  report.root_cause, json.dumps(report.recommended_steps), report.evidence,
                  json.dumps(report.runbooks_used), json.dumps(report.warnings),
-                 int(report.llm_ok), int(report.needs_approval)))
+                 int(report.llm_ok), int(report.needs_approval), json.dumps(report.trace)))
             self._db.commit()
             return cur.lastrowid
 

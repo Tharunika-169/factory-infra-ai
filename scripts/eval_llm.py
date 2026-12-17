@@ -43,16 +43,17 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--workers", type=int, default=6,
                     help="how many scenarios to ask the LLM about at the same time (faster; use 1 if you hit rate limits)")
+    ap.add_argument("--agentic", action="store_true", help="let the LLM ask for more data through read-only tools")
     ap.add_argument("--merge", action="store_true",
                     help="update only the named scenarios in the existing results file (after a rate-limit failure)")
     args = ap.parse_args()
     load_env()
-    llm, description = make_llm(args.llm)
+    llm, description = make_llm(args.llm, args.agentic)
     print(f"Using {description}\n")
     ids = args.scenarios or sorted(SCENARIOS)
     scores = []
     with ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
-        futures = [pool.submit(evaluate, sid, llm, EXPECTED[sid], args.seed) for sid in ids]
+        futures = [pool.submit(evaluate, sid, llm, EXPECTED[sid], args.seed, args.agentic) for sid in ids]
         for sid, future in zip(ids, futures):          # printed in order, but all are running at once
             s = future.result()
             scores.append(s)

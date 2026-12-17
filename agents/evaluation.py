@@ -36,10 +36,14 @@ class Score:
         return self.reports >= 1 and self.json_ok and self.location_ok and self.cause_ok and self.runbook_ok
 
 
-def evaluate(scenario_id: str, llm, expected: tuple[str, str], seed: int = 0) -> Score:
+def evaluate(scenario_id: str, llm, expected: tuple[str, str], seed: int = 0, agentic: bool = False) -> Score:
     runbook, word = expected
     run = run_scenario(scenario_id, seed=seed)
-    reports = build_router(llm, ListDataSource(run.readings)).handle(detect(run.readings))
+    router = build_router(llm, ListDataSource(run.readings))
+    if agentic:
+        from agents.router import set_agentic
+        set_agentic(router)
+    reports = router.handle(detect(run.readings))
     final = reports[-1] if reports else None
     if final is None:
         return Score(scenario_id, 0, False, False, False, False, False)

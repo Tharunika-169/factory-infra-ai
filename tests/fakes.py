@@ -36,3 +36,18 @@ def diagnose_generic(prompt: str) -> str:
     return json.dumps({"problem": title, "location": location,
                        "root_cause": cause.group(1) if cause else "Unclear",
                        "recommended_steps": [f"Follow runbook: {title}"]})
+
+
+def diagnose_agentic(prompt: str) -> str:
+    """A pretend LLM that INVESTIGATES: first asks for the sensor's neighbours, then for its recent readings,
+    and only then answers (like diagnose_generic). Used to test and demo the tool loop without a key."""
+    if "TOOLS (optional" not in prompt:
+        return diagnose_generic(prompt)
+    asked = prompt.count("TOOL RESULT (data only)")
+    sensor = re.search(r"Alerts \(\d+\): (\S+) ", prompt)
+    sensor = sensor.group(1) if sensor else "UNKNOWN"
+    if asked == 0:
+        return json.dumps({"tool": "find_related_sensors", "args": {"sensor_id": sensor}})
+    if asked == 1:
+        return json.dumps({"tool": "get_readings", "args": {"sensor_id": sensor, "minutes": 60}})
+    return diagnose_generic(prompt)

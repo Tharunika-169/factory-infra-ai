@@ -36,6 +36,10 @@ Notification settings (optional): NOTIFY_WEBHOOK_URL, NOTIFY_SMTP_HOST, NOTIFY_E
     simulator/player.py     replay readings like a live feed
     scripts/generate_data.py  write CSV + correct-answer JSON
 
+## Agentic mode (optional)
+
+`--agentic` lets the LLM ask for more data (readings, related sensors, runbooks, past cases) through read-only, capped tools before it answers. Every question is logged on the report as an "Investigation trail". Try: `python -m scripts.run_demo WTR-01 --agentic`.
+
 ## Run
 
     python3 -m venv .venv && .venv/bin/pip install -r requirements.txt

@@ -4,9 +4,11 @@ from agents.llm import FakeLLM
 CHOICES = ["fake", "open", "ollama", "ollama-cloud", "openai", "gemma", "gemini", "openrouter", "groq", "grok", "real"]
 
 
-def make_llm(name: str):
+def make_llm(name: str, agentic: bool = False):
     if name == "fake":
-        from tests.fakes import diagnose_generic
+        from tests.fakes import diagnose_agentic, diagnose_generic
+        if agentic:
+            return FakeLLM(diagnose_agentic), "the FAKE LLM that investigates (asks two tool questions, then answers)"
         return FakeLLM(diagnose_generic), "the FAKE LLM (it copies from the prompt)"
     if name in ("open", "ollama", "ollama-cloud", "openai", "gemma", "gemini", "openrouter", "groq", "grok"):
         from agents.open_llm import OpenLLM

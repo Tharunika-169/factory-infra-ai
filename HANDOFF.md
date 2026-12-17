@@ -131,6 +131,14 @@ The WEBSITE (`python -m scripts.serve_reports`, default http://127.0.0.1:8765/, 
 
 Speed of detection (after M7): `python -m scripts.detection_latency` (seconds from fault start to first / first critical alert; docs/detection_latency.csv). New rule kinds `rise` / `fall` (early warning: climbing / dropping faster than normal within window_s) on the oven zones (6 C in 120 s), transformer winding (4 C in 120 s) and boiler level (6 % in 60 s); critical limits wait 60 s, not 120; HARD limits (`_hard`: oven zones above 190 C) alert on the 2nd consecutive reading (10-20 s, one lone bad reading is ignored on purpose) and are critical. Results: TMP-01 370 s -> 140 s, PWR-12 810 -> 140, STM-02 240 -> 70, PWR-03 critical 120 -> 60; every critical scenario is critical within 3 minutes (tested). The oven now gives TWO critical reports for one incident: the early warning, then an escalation when the limit is truly crossed. All numbers are examples to tune with engineers on real data (a rise rule would also fire on a normal oven heat-up, which the simulator does not model). `python -m scripts.robustness_sweep`: all 103 scenarios x 3 seeds on rough data: 0 missed, 0 alarms before the fault. Groundwork for the public site (not finished, not deployed): `agents/auth.py` (sessions, CSRF value, login limiter), `UserStore.add_with_key / bootstrap_from_env` (FACTORY_USERS). Still to do for hosting: login page + cookie in serve_reports, `--public` mode, Dockerfile, host config, demo feeder.
 
+## Agentic mode (optional, off by default)
+
+- `agents/tools.py` `Toolbox`: read-only tools the LLM may request: `get_readings`, `compare_sensors`, `find_related_sensors`, `search_runbooks`, `past_cases`. Sensor ids are checked against the catalogue; windows, sensor counts and reply sizes are capped.
+- `BaseAgent.agentic` / `max_tool_calls` (default 4); `set_agentic(router)`. The LLM replies with JSON `{"tool","args"}` or the final diagnosis; tool output is passed as data. If the LLM fails or never answers, the engineer gets the code-only report.
+- Unchanged: code finds the facts first, code's location wins, guardrails check the final steps, nothing can write or act.
+- Every request is saved as `Report.trace` (DB column `trace`, auto-migrated) and shown as "Investigation trail" on the report page.
+- Flags: `--agentic` on `run_demo`, `monitor`, `eval_llm`; `--llm fake --agentic` uses a scripted investigator. Tests: `tests/test_agentic.py`.
+
 ## Coverage
 All 103 catalogue scenarios are simulated; `python -m scripts.catalogue_coverage` shows 103/103. Remember WHAT that means: each scenario is a synthetic fault on ONE (sometimes two) stand-in signals I invented, caught by an EXAMPLE rule. It proves the chain works; it does not prove the rules or runbooks are right for the real plant.
 

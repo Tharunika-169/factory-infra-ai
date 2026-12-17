@@ -15,6 +15,7 @@ class Report:
     llm_ok: bool = True                  # False = LLM failed, report is code-only
     needs_approval: bool = True          # the AI never acts on its own
     warnings: tuple[str, ...] = ()       # e.g. the LLM disagreed with the code's location
+    trace: tuple[str, ...] = ()          # what the LLM asked for while investigating (agentic mode), for the engineer
 
     def to_dict(self) -> dict:
         return asdict(self)

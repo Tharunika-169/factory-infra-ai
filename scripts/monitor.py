@@ -24,7 +24,7 @@ from agents.report_store import ReportStore
 from agents.health import Health
 from agents.notify import notifier_from_env
 from agents.resilient_llm import ResilientLLM
-from agents.router import attach_memory, build_router
+from agents.router import attach_memory, build_router, set_agentic
 from agents.runner import PriorityRunner
 from detector.config import load_rules
 from detector.detector import Detector
@@ -40,12 +40,13 @@ def main() -> None:
     ap.add_argument("--history", default="data/history.db", help="where readings are kept for the agents")
     ap.add_argument("--health", default="data/health.json", help="status file (served at /health by serve_reports)")
     ap.add_argument("--stale", type=float, default=600.0, help="seconds without new readings before an alarm")
+    ap.add_argument("--agentic", action="store_true", help="the LLM may ask for more data through read-only tools")
     ap.add_argument("--follow", action="store_true", help="keep watching for new rows")
     ap.add_argument("--poll", type=float, default=5.0, help="seconds between checks when following")
     args = ap.parse_args()
     load_env()
 
-    llm, description = make_llm(args.llm)
+    llm, description = make_llm(args.llm, args.agentic)
     llm = ResilientLLM(llm)                       # a down/rate-limited provider is skipped, reports stay code-only
     print(f"Using {description}")
     notifier = notifier_from_env(os.environ)
@@ -56,7 +57,9 @@ def main() -> None:
     store = ReportStore(args.db)
     with PriorityRunner(workers=4) as runner:
         router = build_router(llm, historian)
-        attach_memory(router, store)               # past engineer decisions go into the prompt
+        attach_memory(router, store)
+        if args.agentic:
+            set_agentic(router)               # past engineer decisions go into the prompt
         dispatcher = Dispatcher(router, runner=runner, store=store, notifier=notifier)
         detector = Detector(load_rules(args.rules)) if args.rules else Detector()
         monitor = LiveMonitor(detector, dispatcher, historian)
