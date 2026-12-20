@@ -137,7 +137,8 @@ Speed of detection (after M7): `python -m scripts.detection_latency` (seconds fr
 - `BaseAgent.agentic` / `max_tool_calls` (default 4); `set_agentic(router)`. The LLM replies with JSON `{"tool","args"}` or the final diagnosis; tool output is passed as data. If the LLM fails or never answers, the engineer gets the code-only report.
 - Unchanged: code finds the facts first, code's location wins, guardrails check the final steps, nothing can write or act.
 - Every request is saved as `Report.trace` (DB column `trace`, auto-migrated) and shown as "Investigation trail" on the report page.
-- LLM-led (boss) mode: `BaseAgent.llm_led`, `set_agentic(router, llm_led=True)`, flag `--llm-led`. The prompt has only the alerts (`_boss_prompt`); the LLM searches runbooks and reads data through tools; `Report.location` is the AI's own; `_check_the_ai` adds `AI MISTAKE` warnings (location differs from code, wrong or no runbook, no readings, no answer). The code analysis still runs, but only as the checker. Fake: `tests.fakes.diagnose_boss`.
+- Answer-checking loop (default, `verify_rounds=2`): `_problems()` (location differs from code, unsafe step, empty fields) -> `_check_and_retry()` tells the LLM what is wrong and asks again; rounds go into `Report.trace`.
+- LLM-led (boss) mode (optional, not the default): `BaseAgent.llm_led`, `set_agentic(router, llm_led=True)`, flag `--llm-led`. The prompt has only the alerts (`_boss_prompt`); the LLM searches runbooks and reads data through tools; `Report.location` is the AI's own; `_check_the_ai` adds `AI MISTAKE` warnings (location differs from code, wrong or no runbook, no readings, no answer). The code analysis still runs, but only as the checker. Fake: `tests.fakes.diagnose_boss`.
 - Flags: `--agentic` on `run_demo`, `monitor`, `eval_llm`; `--llm fake --agentic` uses a scripted investigator. Tests: `tests/test_agentic.py`.
 
 ## Coverage

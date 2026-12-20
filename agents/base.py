@@ -31,6 +31,7 @@ class BaseAgent:
     memory = None    # optional ReportStore: past decided reports are shown to the LLM
     agentic = False  # True: the LLM may ask for more data through read-only tools (see agents/tools.py)
     max_tool_calls = 4
+    verify_rounds = 2  # after the LLM answers, code checks the answer; if it is wrong the LLM is told why and tries again
     llm_led = False   # True: the LLM is the boss. Nothing is looked up for it; it must call the tools itself.
                       # The code only CHECKS the answer afterwards and writes "AI MISTAKE" warnings.
     catalogue = None  # the plant's sensor list for the tools (default: the simulated plant)
@@ -53,7 +54,10 @@ class BaseAgent:
         prompt = self._prompt(analysis, books, past)
         toolbox = self._toolbox(incident, analysis) if self.agentic else None
         answer = self._ask_llm_with_tools(prompt, toolbox) if toolbox else self._ask_llm(prompt)
-        trace = tuple(toolbox.trace) if toolbox else ()
+        notes = toolbox.trace if toolbox else []
+        if answer is not None and self.verify_rounds:
+            answer = self._check_and_retry(prompt, answer, analysis, notes)
+        trace = tuple(notes)
 
         if answer is None:   # LLM failed twice: still give the engineer the facts
             return Report(incident.incident_id, self.system,
@@ -74,6 +78,49 @@ class BaseAgent:
                       root_cause=str(answer["root_cause"]),
                       recommended_steps=steps,
                       evidence=analysis.evidence, runbooks_used=titles, warnings=warnings, trace=trace)
+
+    # ---- the answer-checking loop ----
+    def _problems(self, answer: dict, analysis: Analysis) -> list[str]:
+        """What is objectively wrong with the LLM's answer? (the code knows the true location and the safety rules)"""
+        found = []
+        if _norm(str(answer["location"])) != _norm(analysis.location):
+            found.append(f"the location is '{answer['location']}' but the sensors show the problem is at '{analysis.location}'")
+        steps = [str(x) for x in answer["recommended_steps"]]
+        if not steps:
+            found.append("there are no recommended steps")
+        found += [w for w in check_steps(steps)[1]]
+        if not str(answer["problem"]).strip() or not str(answer["root_cause"]).strip():
+            found.append("the problem or the root cause is empty")
+        return found
+
+    def _check_and_retry(self, prompt: str, answer: dict, analysis: Analysis, notes: list) -> dict:
+        """Loop: check the answer; if it is wrong, tell the LLM exactly what and ask again (at most verify_rounds times).
+        Every round is written to the trail. What is still wrong at the end is handled as before:
+        the code's location is shown and the warnings stay."""
+        for n in range(1, self.verify_rounds + 1):
+            problems = self._problems(answer, analysis)
+            if not problems:
+                if n > 1:
+                    notes.append(f"check {n - 1}: the corrected answer passed")
+                return answer
+            notes.append(f"check {n}: answer was wrong ({'; '.join(problems)}); asked the AI to correct it")
+            fix = (prompt + "\n\nYOUR PREVIOUS ANSWER:\n" + json.dumps(answer)[:2000] +
+                   "\n\nA checker found these problems with it:\n" + "\n".join(f"- {p}" for p in problems) +
+                   "\nFix them. Reply with the corrected JSON only, with the same keys.")
+            try:
+                better = self._ask_llm(fix)
+            except Exception as err:
+                notes.append(f"check {n}: the AI could not correct it ({type(err).__name__})")
+                return answer
+            if better is None:
+                notes.append(f"check {n}: the AI gave no usable correction")
+                return answer
+            answer = better
+        if self._problems(answer, analysis):
+            notes.append(f"check {self.verify_rounds + 1}: still wrong after {self.verify_rounds} corrections; the code's facts are shown")
+        else:
+            notes.append(f"check {self.verify_rounds}: the corrected answer passed")
+        return answer
 
     # ---- LLM-led mode: the LLM investigates, the code only checks ----
     def _investigate_led(self, incident: Incident, analysis: Analysis) -> Report:

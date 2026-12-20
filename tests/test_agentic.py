@@ -20,6 +20,7 @@ from tests.fakes import diagnose_agentic, diagnose_generic
 
 FINAL = {"problem": "p", "location": "x", "root_cause": "c", "recommended_steps": ["look"]}
 RUN = run_scenario("WTR-01")
+FINAL["location"] = RUN.truth.location      # a correct answer: the checker has nothing to send back
 
 
 def toolbox(**kw):
@@ -304,3 +305,65 @@ def test_boss_mode_always_gives_a_report_and_every_wrong_location_is_flagged(sce
     assert r.problem and r.location
     if r.location != run.truth.location:
         assert any("AI MISTAKE" in w and "location" in w for w in r.warnings)
+
+
+# ---------- the answer-checking loop (normal code-first mode) ----------
+def run_plain(llm):
+    router = build_router(llm, ListDataSource(RUN.readings))
+    return router.handle(detect(RUN.readings))[-1]
+
+
+def test_a_correct_answer_costs_no_extra_llm_call():
+    llm = FakeLLM(diagnose_generic)
+    r = run_plain(llm)
+    assert len(llm.prompts) == 1 and r.trace == () and not r.warnings
+
+
+def test_a_wrong_location_is_sent_back_and_the_corrected_answer_is_used():
+    wrong = json.dumps(dict(FINAL, location="Somewhere else"))
+    right = json.dumps(dict(FINAL, location=RUN.truth.location))
+    llm = FakeLLM([wrong, right])
+    r = run_plain(llm)
+    assert len(llm.prompts) == 2 and "A checker found these problems" in llm.prompts[1] and "Somewhere else" in llm.prompts[1]
+    assert RUN.truth.location in llm.prompts[1] and r.location == RUN.truth.location and not r.warnings
+    assert r.trace[0].startswith("check 1: answer was wrong") and "passed" in r.trace[-1]
+
+
+def test_an_ai_that_keeps_being_wrong_is_asked_a_limited_number_of_times_then_the_codes_location_wins():
+    llm = FakeLLM(json.dumps(dict(FINAL, location="Somewhere else")))
+    r = run_plain(llm)
+    assert len(llm.prompts) == 1 + 2                                          # first answer + 2 corrections, no more
+    assert r.location == RUN.truth.location and any("code found" in w for w in r.warnings)
+    assert "still wrong" in r.trace[-1]
+
+
+def test_an_unsafe_step_is_sent_back_too():
+    unsafe = json.dumps(dict(FINAL, location=RUN.truth.location, recommended_steps=["Bypass the safety interlock"]))
+    safe = json.dumps(dict(FINAL, location=RUN.truth.location, recommended_steps=["Check the valve"]))
+    llm = FakeLLM([unsafe, safe])
+    r = run_plain(llm)
+    assert r.recommended_steps == ("Check the valve",) and len(llm.prompts) == 2
+
+
+def test_if_the_ai_breaks_during_a_correction_the_first_answer_is_kept_with_its_warnings():
+    class Once:
+        n = 0
+        def complete(self, prompt):
+            Once.n += 1
+            if Once.n == 1:
+                return json.dumps(dict(FINAL, location="Somewhere else"))
+            raise RuntimeError("down")
+    r = run_plain(Once())
+    assert r.location == RUN.truth.location and any("code found" in w for w in r.warnings) and any("could not correct" in t for t in r.trace)
+
+
+def test_the_loop_can_be_turned_off():
+    from agents.base import BaseAgent
+    router = build_router(FakeLLM(json.dumps(dict(FINAL, location="Somewhere else"))), ListDataSource(RUN.readings))
+    for a in router.agents.values():
+        for x in (a, getattr(a, "line_agent", None), getattr(a, "general_agent", None)):
+            if isinstance(x, BaseAgent):
+                x.verify_rounds = 0
+    llm = router.agents["water"].line_agent.llm
+    router.handle(detect(RUN.readings))
+    assert len(llm.prompts) == 1

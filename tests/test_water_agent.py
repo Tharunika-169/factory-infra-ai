@@ -128,6 +128,7 @@ GOOD = ('{"problem": "p", "location": "l", "root_cause": "c", "recommended_steps
 
 def test_bad_json_is_retried_once():
     agent, run, llm = make_agent(FakeLLM(["sorry, here you go: blockage!", GOOD]))
+    agent.verify_rounds = 0                      # this test is about bad JSON, not about the answer check
     report = agent.investigate(water_incident(run))
     assert report.llm_ok and report.problem == "p"
     assert len(llm.prompts) == 2 and "not valid JSON" in llm.prompts[1]
