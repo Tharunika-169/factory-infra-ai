@@ -11,6 +11,8 @@ services:
         value: /data
       - key: DEMO_SEED       # 1 = fill an empty site with SIMULATED runs and label every page so
         value: "1"
+      - key: DEMO_FEED_MIN   # minutes between SIMULATED live runs, so the dashboard keeps moving (0 = off)
+        value: "10"
       - key: FACTORY_USERS   # name:role:key,name:role:key   (role = approver or viewer, key = 16+ characters)
         sync: false
     disk:

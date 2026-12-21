@@ -23,6 +23,7 @@ What is ready in the project (nothing is published by itself):
 ## What the public site shows
 
 - `DEMO_SEED=1`: an empty site is filled with **simulated** runs and every page says "SIMULATED DATA". Nothing real is connected.
+- `DEMO_FEED_MIN=10`: one more simulated run every 10 minutes (labelled simulated), so the dashboard keeps moving.
 - For real data the monitor (`python -m scripts.monitor`) must run next to the site and write to the same disk (`DATA_DIR`). On Render that is a second service (background worker) sharing the disk, or one container running both. Not set up yet.
 
 ## Honest limits

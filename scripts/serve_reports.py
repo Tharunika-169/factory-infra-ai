@@ -303,6 +303,11 @@ if __name__ == "__main__":
                 from scripts.dashboard_demo import DEFAULT, fill_demo
                 fill_demo(store, DEFAULT, make_llm("fake")[0])
             banner = "SIMULATED DATA - this is a demonstration. No real factory is connected."
+            every = float(os.environ.get("DEMO_FEED_MIN", "0") or 0)     # minutes between simulated runs (0 = off)
+            if every > 0:
+                from agents.llm_choice import make_llm
+                from scripts.dashboard_demo import start_demo_feed
+                start_demo_feed(store, every * 60, make_llm("fake")[0])
         port = int(os.environ.get("PORT", args.port))
         server = make_server(store, port, users=users, health_file=health_file, notifier=notifier_from_env(os.environ),
                              public=True, host="0.0.0.0", secure_cookie=os.environ.get("INSECURE_COOKIE") != "1",

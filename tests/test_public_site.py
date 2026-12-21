@@ -237,3 +237,18 @@ def test_local_mode_is_unchanged_no_login_page_and_token_links_still_work(tmp_pa
         assert b.req("GET", "/login?token=secret")[0] == 404
     finally:
         server.shutdown()
+
+
+def test_the_demo_feed_adds_simulated_runs_and_survives_errors():
+    import threading
+    from scripts.dashboard_demo import start_demo_feed
+    from tests.fakes import diagnose_generic
+    from agents.llm import FakeLLM
+    store = ReportStore()
+    stop = start_demo_feed(store, 0.05, FakeLLM(diagnose_generic), scenarios=["WTR-01", "NO-SUCH-SCENARIO"])
+    import time
+    deadline = time.time() + 40
+    while time.time() < deadline and len(store.runs(10)) < 2:
+        time.sleep(0.2)
+    stop.set()
+    assert len(store.runs(10)) >= 2                       # runs were recorded; the bad scenario did not kill the thread

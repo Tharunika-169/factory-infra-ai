@@ -23,6 +23,35 @@ from simulator.scenarios import run_normal, run_scenario
 DEFAULT = ["WTR-01", "TMP-01", "PWR-01", "MCH-01", "AIR-04", "XSY-01"]
 
 
+def process_one(store: ReportStore, name: str, readings, llm) -> None:
+    dispatcher = Dispatcher(build_router(llm, ListDataSource(readings)), store=store)
+    run_recorded(store, name, readings, Detector(), dispatcher)
+
+
+def start_demo_feed(store: ReportStore, every_s: float, llm, scenarios: list[str] | None = None, stop=None):
+    """SIMULATED live feed for the public demo: every `every_s` seconds one more run is processed (mostly normal
+    days, sometimes a fault), so the dashboard keeps moving. Runs in a background thread."""
+    import random
+    import threading
+    pool = scenarios or sorted(__import__("simulator.scenarios", fromlist=["SCENARIOS"]).SCENARIOS)
+    stop = stop or threading.Event()
+
+    def loop():
+        rng = random.Random()
+        while not stop.wait(every_s):
+            try:
+                if rng.random() < 0.6:
+                    process_one(store, "normal day (simulated)", run_normal(seed=rng.randrange(10**6), duration_s=2 * 3600).readings, llm)
+                else:
+                    sid = rng.choice(pool)
+                    process_one(store, f"{sid} (simulated)", run_scenario(sid, seed=rng.randrange(1000)).readings, llm)
+            except Exception as err:                      # the demo feed must never take the website down
+                print(f"demo feed: {type(err).__name__}: {err}", flush=True)
+    t = threading.Thread(target=loop, daemon=True)
+    t.start()
+    return stop
+
+
 def fill_demo(store: ReportStore, scenarios: list[str], llm) -> None:
     """Process a few simulated runs (and two normal days) so the dashboard has something to show."""
     jobs = [("normal day (nothing wrong)", run_normal(seed=1, duration_s=2 * 3600).readings)]
@@ -31,8 +60,7 @@ def fill_demo(store: ReportStore, scenarios: list[str], llm) -> None:
         if sid == scenarios[len(scenarios) // 2]:
             jobs.append(("normal day again", run_normal(seed=2, duration_s=2 * 3600).readings))
     for name, readings in jobs:
-        dispatcher = Dispatcher(build_router(llm, ListDataSource(readings)), store=store)
-        run_recorded(store, name, readings, Detector(), dispatcher)
+        process_one(store, name, readings, llm)
         print(f"processed: {name}", flush=True)
 
 
