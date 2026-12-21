@@ -119,7 +119,8 @@ def test_a_crashing_agent_does_not_stop_the_router():
     def boom(prompt): raise RuntimeError("LLM service down")
     reports, _ = pipeline(run, FakeLLM(boom))
     assert len(reports) == 1 and not reports[0].llm_ok
-    assert "RuntimeError" in reports[0].problem and reports[0].needs_approval
+    assert "LLM diagnosis unavailable" in reports[0].problem and reports[0].needs_approval   # code-only report
+    assert reports[0].location and reports[0].recommended_steps and any("RuntimeError" in t for t in reports[0].trace)
 
 
 def test_sensor_agent_refuses_the_wrong_system():

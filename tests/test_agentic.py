@@ -367,3 +367,12 @@ def test_the_loop_can_be_turned_off():
     llm = router.agents["water"].line_agent.llm
     router.handle(detect(RUN.readings))
     assert len(llm.prompts) == 1
+
+
+def test_an_llm_that_is_down_gives_the_code_only_report_not_a_bare_error():
+    class Down:
+        def complete(self, prompt):
+            raise RuntimeError("HTTP 503 high demand")
+    r = run_plain(Down())
+    assert not r.llm_ok and r.location == RUN.truth.location and r.runbooks_used and r.recommended_steps
+    assert any("503" in t for t in r.trace)

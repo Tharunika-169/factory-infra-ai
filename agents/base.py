@@ -53,8 +53,12 @@ class BaseAgent:
         past = self._past_cases(incident, analysis)
         prompt = self._prompt(analysis, books, past)
         toolbox = self._toolbox(incident, analysis) if self.agentic else None
-        answer = self._ask_llm_with_tools(prompt, toolbox) if toolbox else self._ask_llm(prompt)
         notes = toolbox.trace if toolbox else []
+        try:
+            answer = self._ask_llm_with_tools(prompt, toolbox) if toolbox else self._ask_llm(prompt)
+        except Exception as err:       # LLM down / overloaded / timed out: the engineer still gets the code's facts
+            notes.append(f"LLM error: {type(err).__name__}: {str(err)[:120]}")
+            answer = None
         if answer is not None and self.verify_rounds:
             answer = self._check_and_retry(prompt, answer, analysis, notes)
         trace = tuple(notes)

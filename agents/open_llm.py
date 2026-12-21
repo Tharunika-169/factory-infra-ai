@@ -53,6 +53,10 @@ class OpenLLM:
                     self._sleep(min(float(wait), 60) if wait and wait.replace(".", "").isdigit() else 2 ** attempt * 2)
                     continue          # busy or rate-limited: wait and try again
                 raise RuntimeError(f"HTTP {err.code} from {self.base_url}: {detail}") from None
+            except TimeoutError:                  # slow model: try again (once per retry) instead of giving up
+                if attempt < self.retries:
+                    continue
+                raise
         return data["choices"][0]["message"].get("content") or ""
 
     @classmethod
@@ -106,6 +110,7 @@ class OpenLLM:
     @classmethod
     def gemma(cls, model: str | None = None, **kw) -> "OpenLLM":
         """Gemma: Google's OPEN-weights model, served free through the same AI Studio key (GEMINI_API_KEY)."""
+        kw.setdefault("timeout_s", 300)          # Gemma can take 30-120 s for one answer
         return cls(model=model or os.environ.get("FACTORY_LLM_MODEL", "gemma-4-31b-it"),
                    base_url="https://generativelanguage.googleapis.com/v1beta/openai",
                    api_key=os.environ.get("GEMINI_API_KEY", ""), **kw)
