@@ -28,7 +28,7 @@ What is ready in the project (nothing is published by itself):
 
 ## Honest limits
 
-- A free plan has no persistent disk: reports and users reset on each restart. Fine for a demo, not for real decisions.
+- The blueprint uses Render's FREE plan: no persistent disk, so reports reset on each restart (the demo refills itself), and the site sleeps after about 15 minutes without visitors; the next visit takes about a minute. Fine for a demo, not for real decisions. For real use, switch `plan` to a paid one and add a `disk:` block mounted at `/data`.
 - Sessions live in memory: a restart signs everyone out (they just sign in again).
 - The Docker build has not been run on this computer (Docker is not installed here). The server itself is tested with 19 tests (`tests/test_public_site.py`).
 - Sign-in is one key per person. Add your host's own protections (rate limits, a firewall) before putting real plant data online.

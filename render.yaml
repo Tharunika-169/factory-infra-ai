@@ -1,21 +1,19 @@
-# Render "blueprint": one always-on web service built from the Dockerfile.
+# Render "blueprint": one web service built from the Dockerfile, on the FREE plan.
+# Free plan: no persistent disk (reports reset when it restarts) and it goes to sleep after ~15 minutes
+# without visitors (the next visit takes about a minute to wake it). Fine for a demo.
 # FACTORY_USERS is a secret: you type it in Render's dashboard, it is never stored in this file.
 services:
   - type: web
     name: factory-infra-ai
     runtime: docker
-    plan: starter            # a persistent disk needs a paid plan; check Render's current pricing
+    plan: free
     healthCheckPath: /health
     envVars:
       - key: DATA_DIR
         value: /data
       - key: DEMO_SEED       # 1 = fill an empty site with SIMULATED runs and label every page so
         value: "1"
-      - key: DEMO_FEED_MIN   # minutes between SIMULATED live runs, so the dashboard keeps moving (0 = off)
+      - key: DEMO_FEED_MIN   # minutes between SIMULATED live runs while the site is awake (0 = off)
         value: "10"
       - key: FACTORY_USERS   # name:role:key,name:role:key   (role = approver or viewer, key = 16+ characters)
         sync: false
-    disk:
-      name: factory-data
-      mountPath: /data
-      sizeGB: 1
