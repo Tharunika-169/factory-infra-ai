@@ -3,5 +3,6 @@
 .env
 __pycache__
 .pytest_cache
-data
 .github
+data/*
+!data/factory_scenario_catalogue.xlsx

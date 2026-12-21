@@ -252,3 +252,12 @@ def test_the_demo_feed_adds_simulated_runs_and_survives_errors():
         time.sleep(0.2)
     stop.set()
     assert len(store.runs(10)) >= 2                       # runs were recorded; the bad scenario did not kill the thread
+
+
+def test_the_docker_image_keeps_the_scenario_catalogue_the_simulator_needs():
+    """Render crashed at start-up once because .dockerignore removed data/ entirely."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    lines = (root / ".dockerignore").read_text().splitlines()
+    assert "!data/factory_scenario_catalogue.xlsx" in lines and (root / "data/factory_scenario_catalogue.xlsx").exists()
+    assert ".env" in lines and ".git" in lines                          # secrets and history never enter the image
