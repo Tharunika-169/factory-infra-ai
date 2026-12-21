@@ -1,0 +1,19 @@
+# Render "blueprint": one always-on web service built from the Dockerfile.
+# FACTORY_USERS is a secret: you type it in Render's dashboard, it is never stored in this file.
+services:
+  - type: web
+    name: factory-infra-ai
+    runtime: docker
+    plan: starter            # a persistent disk needs a paid plan; check Render's current pricing
+    healthCheckPath: /health
+    envVars:
+      - key: DATA_DIR
+        value: /data
+      - key: DEMO_SEED       # 1 = fill an empty site with SIMULATED runs and label every page so
+        value: "1"
+      - key: FACTORY_USERS   # name:role:key,name:role:key   (role = approver or viewer, key = 16+ characters)
+        sync: false
+    disk:
+      name: factory-data
+      mountPath: /data
+      sizeGB: 1

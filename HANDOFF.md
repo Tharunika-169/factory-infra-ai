@@ -141,6 +141,12 @@ Speed of detection (after M7): `python -m scripts.detection_latency` (seconds fr
 - LLM-led (boss) mode (optional, not the default): `BaseAgent.llm_led`, `set_agentic(router, llm_led=True)`, flag `--llm-led`. The prompt has only the alerts (`_boss_prompt`); the LLM searches runbooks and reads data through tools; `Report.location` is the AI's own; `_check_the_ai` adds `AI MISTAKE` warnings (location differs from code, wrong or no runbook, no readings, no answer). The code analysis still runs, but only as the checker. Fake: `tests.fakes.diagnose_boss`.
 - Flags: `--agentic` on `run_demo`, `monitor`, `eval_llm`; `--llm fake --agentic` uses a scripted investigator. Tests: `tests/test_agentic.py`.
 
+## Public website (ready, NOT deployed)
+
+- `serve_reports --public` (env: `PORT`, `DATA_DIR`, `FACTORY_USERS`, `DEMO_SEED=1`, `INSECURE_COOKIE=1` for local http): `/login`, `Sessions` cookie, CSRF on `/decide` and `/logout`, `LoginLimiter`, `X-Forwarded-For` trusted, security headers, 20 KB form limit, optional SIMULATED DATA banner.
+- `Dockerfile`, `.dockerignore`, `render.yaml`, `docs/DEPLOY.md`. Docker build is untested (not installed here). Real data needs the monitor running next to the site on the same disk: not set up.
+- Tests: `tests/test_public_site.py` (19).
+
 ## Coverage
 All 103 catalogue scenarios are simulated; `python -m scripts.catalogue_coverage` shows 103/103. Remember WHAT that means: each scenario is a synthetic fault on ONE (sometimes two) stand-in signals I invented, caught by an EXAMPLE rule. It proves the chain works; it does not prove the rules or runbooks are right for the real plant.
 

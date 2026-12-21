@@ -44,6 +44,10 @@ BM25 word search always runs. `--embedder hashing|fastembed|gemini` adds meaning
 
 `--agentic` lets the LLM ask for more data (readings, related sensors, runbooks, past cases) through read-only, capped tools before it answers. Every question is logged on the report as an "Investigation trail". Try: `python -m scripts.run_demo WTR-01 --agentic`.
 
+## The website on the internet
+
+`python -m scripts.serve_reports --public` is the internet-ready mode: sign-in page, session cookie, CSRF check on every approve/reject, wrong-key lockout, security headers. `Dockerfile` and `render.yaml` are ready. Nothing is published until you create the hosting account: see `docs/DEPLOY.md`.
+
 ## Answer-checking loop (on by default)
 
 Normal flow: code finds the facts and the runbooks, the LLM writes the answer. Then the code CHECKS the answer (right location? unsafe step? empty fields?). If it is wrong, the LLM is told exactly what is wrong and asked to correct it, at most 2 times (`BaseAgent.verify_rounds`, 0 turns it off). Every round is written to the report's trail. If it is still wrong, the code's location is shown with a warning. A correct answer costs no extra call.

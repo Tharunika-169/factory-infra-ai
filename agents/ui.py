@@ -171,3 +171,21 @@ def page(title: str, body: str, active: str = "", token: str = "", user: str = "
             f'<nav>{nav}</nav><div class="foot">The AI only <b>recommends</b>.<br>Nothing happens to the plant until an engineer decides.</div></aside>'
             f'<div class="content"><div class="topbar"><h1>{e(title)}</h1><span class="muted">{e(subtitle)}</span><span class="sp"></span>'
             f'<span class="live {status[0]}">{e(status[1])}</span>{who}</div><main>{body}</main></div></div>{_JS}</html>')
+
+
+def login_page(error: str = "", locked: bool = False) -> str:
+    """The sign-in screen of the public website (standalone: no menu, nothing to click before signing in)."""
+    msg = f'<div class="flash err" style="margin:0 0 14px">{e(error)}</div>' if error else ""
+    form = ("" if locked else
+            '<form method="post" action="/login"><label for="key" style="display:block;font-weight:600;margin-bottom:6px">Access key</label>'
+            '<input id="key" name="key" type="password" autocomplete="current-password" autofocus required '
+            'style="width:100%;padding:11px;border:1px solid #d9d4cf;border-radius:8px;font-size:15px;box-sizing:border-box">'
+            '<button type="submit" style="margin-top:14px;width:100%;padding:11px;border:0;border-radius:8px;background:#b4412f;'
+            'color:#fff;font-size:15px;font-weight:600;cursor:pointer">Sign in</button></form>')
+    return ('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            '<title>Sign in - Factory Infrastructure AI</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;'
+            'background:#f6f3f0;font-family:system-ui,sans-serif;color:#2b2320"><div style="width:min(380px,92vw);background:#fff;'
+            'padding:30px;border-radius:14px;box-shadow:0 8px 30px #0001"><div style="font-size:34px">&#127981;</div>'
+            '<h1 style="margin:6px 0 2px;font-size:22px">Factory AI</h1><p style="margin:0 0 20px;color:#7a6f69;font-size:13px">'
+            'INFRASTRUCTURE MONITOR</p>' + msg + form +
+            '<p style="margin:18px 0 0;font-size:12px;color:#7a6f69">The AI only recommends. An engineer decides.</p></div></body></html>')
